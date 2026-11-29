@@ -59,6 +59,7 @@ Check these before you migrate:
 | `GoRoute(name:)` + `goNamed` | `RouteNode(name:)`, for observers and errors only; navigation goes by values |
 | `pageBuilder:` (`CustomTransitionPage`) | `pageFactory:` on the node |
 | `context.go('/rooms/7')` | `TypedRouter.of(context).go(const RoomRoute(7))` |
+| `go_router_builder`: `RoomRoute(id: '7').go(context)` | `TypedRouter.of(context).go(const RoomRoute(7))` |
 | `context.push<T>(...)` | `push(route)`, typed by the route |
 | `context.pop(result)` | `pop(result)` or `Navigator.pop(context, result)` |
 | `context.replace(...)` | `replace(route)` |
@@ -167,9 +168,36 @@ final color = await router.push(const PickColorRoute());
 router.pop(Colors.teal);
 ```
 
-Search for `context.go`, `context.push`, `goNamed`, `pushNamed`,
-`GoRouter.of` and `GoRouterState.of`; the compiler finds the rest once
-go_router is removed.
+With `go_router_builder`, the route class navigated itself, and a field
+that had to fit in the path was often a string formatted at the call site.
+Here the route is a value the router takes, and a field keeps its own
+type:
+
+```dart
+// go_router_builder
+RoomRoute(roomId: '${roomId.value}').go(context);
+final color = await const PickColorRoute().push<Color>(context);
+
+// typed_router
+TypedRouter.of(context).go(RoomRoute(roomId: roomId));
+final color = await TypedRouter.of(context).push(const PickColorRoute());
+```
+
+The library has no `route.go(context)`: a route stays plain data, usable
+from services and tests where there is no `BuildContext`. An app that
+wants to keep its call sites while it migrates can declare the extension
+itself:
+
+```dart
+extension RouteNavigation<T> on TypedRoute<T> {
+  void go(BuildContext context) => TypedRouter.of(context).go(this);
+  Future<T?> push(BuildContext context) => TypedRouter.of(context).push(this);
+}
+```
+
+Search for `context.go`, `context.push`, `.go(context)`, `.push(context)`,
+`goNamed`, `pushNamed`, `GoRouter.of` and `GoRouterState.of`; the compiler
+finds the rest once go_router is removed.
 
 ### 5. Rewrite the redirects
 

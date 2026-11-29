@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Documentation: the migration guide maps `go_router_builder`'s
+  `route.go(context)` and `route.push(context)` calls.
+
 ## 0.9.0 - 2026-11-24
 
 - `RouteNode.onExit`, as go_router's `GoRoute.onExit`: asks before a page

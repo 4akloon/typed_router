@@ -5,11 +5,7 @@ import 'package:flutter/widgets.dart';
 /// be moving or removing the subtree when it asks.
 class PageRouteRecord extends StatefulWidget {
   /// Records the route of [child] with [record].
-  const PageRouteRecord({
-    required this.record,
-    required this.child,
-    super.key,
-  });
+  const PageRouteRecord({required this.record, required this.child, super.key});
 
   /// Receives the route above, `null` outside a route.
   final void Function(ModalRoute<Object?>? route) record;

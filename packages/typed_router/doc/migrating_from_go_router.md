@@ -73,6 +73,7 @@ Check these before you migrate:
 | `errorBuilder` | `errorBuilder: (context, error) => ...` |
 | `observers` | `observers`: they also hear shell and branch navigators |
 | `ShellRoute(builder: (context, state, child))` | `ShellNode(builder: (context, state, navigator))` |
+| `ShellRoute` + your own list \| detail scaffold | `SplitShellNode(maximumColumns:)` with `RouteNode(placeholder:)`: Miller columns wide, a real stack narrow |
 | `StatefulShellRoute.indexedStack` | `StatefulShellNode` |
 | `StatefulShellBranch(initialLocation:)` | `BranchNode<B>(initial:)` |
 | `navigationShell.goBranch(index)` | `shell.goBranchAt(index)` or `shell.goBranch<B>()` |

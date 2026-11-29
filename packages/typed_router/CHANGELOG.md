@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+- `SplitShellNode`: one stack shown as Miller columns on a wide box and as
+  an ordinary stack on a narrow one: users | user, then user | games when
+  the games open. `maximumColumns(size)` gets the split's own size. Every
+  route's column is a page in a navigator of its own, so its app bar back
+  button, `PopScope` and `Navigator.pop` work natively; the back button of
+  a column closes it and every column right of it; the back gesture belongs
+  to the deepest column. Screens keep their state across a change of
+  width; a dialog or sheet opened in a column or in the stack closes with
+  `null` then (open it with `useRootNavigator: true` to keep it). The guide
+  "Shells and tabs" describes it.
+- `RouteNode.placeholder`: what a split shows next to a route while it is
+  on top.
+- A builder of a split gets typed columns (`SplitColumn`: `RouteColumn`,
+  `PlaceholderColumn`) and sizes them by their routes, e.g. with a marker
+  interface of the app's own.
+
 ## 0.9.0 - 2026-11-24
 
 - `RouteNode.onExit`, as go_router's `GoRoute.onExit`: asks before a page

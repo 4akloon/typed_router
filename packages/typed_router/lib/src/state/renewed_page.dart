@@ -28,6 +28,7 @@ class RenewedPage {
     final levels = _Levels();
     bool isPageLevel(ShellLevel level) => switch ((pageKey, level)) {
       (ObjectKey(value: final ShellEntry shell), _) => identical(level, shell),
+      (ObjectKey(value: final SplitEntry split), _) => identical(level, split),
       (ObjectKey(value: final TabsEntry tabs), final BranchEntry branch) =>
         identical(branch.tabs, tabs),
       _ => false,
@@ -63,6 +64,7 @@ class _Levels {
     level,
     () => switch (level) {
       ShellEntry(:final node) => ShellEntry(node),
+      SplitEntry(:final node) => SplitEntry(node),
       BranchEntry(:final tabs, :final branchType) =>
         _tabs.putIfAbsent(tabs, () => TabsEntry(tabs.node)).branch(branchType),
     },

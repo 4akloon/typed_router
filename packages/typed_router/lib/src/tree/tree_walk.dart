@@ -4,6 +4,7 @@ import 'package:typed_router/src/tree/nesting.dart';
 import 'package:typed_router/src/tree/nesting_path.dart';
 import 'package:typed_router/src/tree/route_placement.dart';
 import 'package:typed_router/src/tree/route_registry.dart';
+import 'package:typed_router/src/tree/shell_validation.dart';
 import 'package:typed_router/src/tree/slot_placement.dart';
 import 'package:typed_router/src/tree/tabs_validation.dart';
 import 'package:typed_router/src/tree/tree_node.dart';
@@ -27,6 +28,7 @@ class TreeWalk {
 
   final RouteRegistry _registry;
   final TabsValidation _tabsValidation = const TabsValidation();
+  final ShellValidation _shellValidation = const ShellValidation();
   final SlotPlacement _slotPlacement = const SlotPlacement();
   final Set<NavigatorSlot> _usedSlots = {NavigatorSlot.root};
 
@@ -39,7 +41,23 @@ class TreeWalk {
     for (final node in nodes) {
       switch (node) {
         case final ShellNode<Object?> shellNode:
-          _placeShell(shellNode, parent, path);
+          _shellValidation.checkShell(shellNode);
+          _placeInside(
+            shellNode.children,
+            ShellNesting(shellNode),
+            shellNode.navigatorSlot,
+            parent,
+            path,
+          );
+        case final SplitShellNode<Object?> split:
+          _shellValidation.checkSplit(split);
+          _placeInside(
+            split.children,
+            SplitNesting(split),
+            split.navigatorSlot,
+            parent,
+            path,
+          );
         case final StatefulShellNode tabs:
           _placeTabs(tabs, path);
         case RouteNode() || ParentedRouteNode():
@@ -54,27 +72,17 @@ class TreeWalk {
     }
   }
 
-  void _placeShell(
-    ShellNode<Object?> shellNode,
+  void _placeInside(
+    Iterable<TreeNode<Object?>> children,
+    Nesting nesting,
+    NavigatorSlot? slot,
     RoutePlacement? parent,
     NestingPath path,
-  ) {
-    if (shellNode.children.isEmpty) {
-      throw ArgumentError.value(
-        shellNode,
-        'children',
-        'A ShellNode has no children. Give it at least one node.',
-      );
-    }
-    placeAll(
-      shellNode.children,
-      parent: parent,
-      path: path.inside(
-        ShellNesting(shellNode),
-        _claimed(shellNode.navigatorSlot),
-      ),
-    );
-  }
+  ) => placeAll(
+    children,
+    parent: parent,
+    path: path.inside(nesting, _claimed(slot)),
+  );
 
   void _placeTabs(StatefulShellNode tabs, NestingPath path) {
     _tabsValidation.checkBranches(tabs);

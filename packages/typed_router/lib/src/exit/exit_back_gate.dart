@@ -3,6 +3,7 @@ import 'package:typed_router/src/exit/exit_pop_entry.dart';
 import 'package:typed_router/src/exit/last_page_exit.dart';
 import 'package:typed_router/src/exit/page_back.dart';
 import 'package:typed_router/src/router/typed_router.dart';
+import 'package:typed_router/src/split/split_column_role.dart';
 import 'package:typed_router/src/state/navigation_entry.dart';
 
 /// The content of a page whose node has `onExit`: registers an
@@ -42,6 +43,11 @@ class _ExitBackGateState extends State<ExitBackGate> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _back.router = TypedRouter.of(context);
+    _entry.isMiddleColumn =
+        context
+            .dependOnInheritedWidgetOfExactType<SplitColumnRole>()
+            ?.isMiddle ??
+        false;
     final route = ModalRoute.of(context);
     if (route == _route) return;
     _route?.unregisterPopEntry(_entry);

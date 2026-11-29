@@ -160,7 +160,7 @@ key, and observers see the name. A custom transition: see
 | [Routes and the tree](https://github.com/4akloon/typed_router/blob/main/packages/typed_router/doc/routes_and_tree.md) | Route equality, `withParent`, nodes as classes, checks when the router is built. |
 | [Navigation](https://github.com/4akloon/typed_router/blob/main/packages/typed_router/doc/navigation.md) | `go`, `push`, `pop`, `replace`, `pushReplacement`, `popUntil`, `pushAndRemoveUntil`, typed results, reading the state. |
 | [Redirects](https://github.com/4akloon/typed_router/blob/main/packages/typed_router/doc/redirects.md) | The router's and the nodes' redirects, `refreshListenable`, errors. |
-| [Shells and tabs](https://github.com/4akloon/typed_router/blob/main/packages/typed_router/doc/shells_and_tabs.md) | `ShellNode`, `StatefulShellNode`, custom branch containers, navigator slots. |
+| [Shells and tabs](https://github.com/4akloon/typed_router/blob/main/packages/typed_router/doc/shells_and_tabs.md) | `ShellNode`, `SplitShellNode` (Miller columns), `StatefulShellNode`, custom branch containers, navigator slots. |
 | [Back and gestures](https://github.com/4akloon/typed_router/blob/main/packages/typed_router/doc/back_and_gestures.md) | The back button, predictive back, the iOS swipe, `PopScope`, `onExit`. |
 | [Page factories](https://github.com/4akloon/typed_router/blob/main/packages/typed_router/doc/page_factories.md) | Material, Cupertino, a custom transition, a factory per route. |
 | [Observers and analytics](https://github.com/4akloon/typed_router/blob/main/packages/typed_router/doc/observers.md) | `NavigatorObserver`s, node names, typed events. |

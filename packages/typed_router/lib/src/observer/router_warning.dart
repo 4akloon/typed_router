@@ -1,0 +1,109 @@
+import 'package:flutter/foundation.dart';
+import 'package:typed_router/src/observer/navigation_kind.dart';
+import 'package:typed_router/src/route/typed_route.dart';
+
+// Warnings are debug-only; a node without a name is named by its route type,
+// readable there (.claude/rules/errors-and-nulls.md).
+// ignore_for_file: avoid_type_to_string
+
+/// Something in the route tree or a route that looks wrong, heard by
+/// `TypedRouterObserver.didWarn` in debug builds only. Experimental until
+/// 1.0: a new kind of warning may be added.
+///
+/// {@category observers}
+@immutable
+sealed class RouterWarning {
+  const RouterWarning();
+}
+
+/// A navigation was asked for while widgets build; the router applies it
+/// after the frame.
+///
+/// {@category observers}
+class NavigationDuringBuildWarning extends RouterWarning {
+  /// Creates the warning for a navigation by [kind].
+  const NavigationDuringBuildWarning(this.kind);
+
+  /// The navigation asked for.
+  final NavigationKind kind;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other.runtimeType == runtimeType &&
+          other is NavigationDuringBuildWarning &&
+          other.kind == kind;
+
+  @override
+  int get hashCode => kind.hashCode;
+
+  @override
+  String toString() =>
+      'NavigationDuringBuildWarning(${kind.name}): navigate from a callback, '
+      'or schedule it with addPostFrameCallback.';
+}
+
+/// A `RouteNode` has no `name`: observers and analytics see its pages
+/// unnamed.
+///
+/// {@category observers}
+class UnnamedNodeWarning extends RouterWarning {
+  /// Creates the warning for the node of [routeType].
+  const UnnamedNodeWarning(this.routeType);
+
+  /// The route type of the node.
+  final Type routeType;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other.runtimeType == runtimeType &&
+          other is UnnamedNodeWarning &&
+          other.routeType == routeType;
+
+  @override
+  int get hashCode => routeType.hashCode;
+
+  @override
+  String toString() =>
+      'UnnamedNodeWarning: the RouteNode<$routeType> has no name.';
+}
+
+/// A field of [route] is a closure, a `List`, a `Set` or a `Map`, which
+/// compare by identity: equal routes of its type are then not equal, so
+/// every `go` builds a new page and a redirect that returns a copy never
+/// lets it through. A `const` collection or a static function compares
+/// equal and may be fine. Heard once per route type.
+///
+/// {@category observers}
+class FieldWithoutValueEqualityWarning extends RouterWarning {
+  /// Creates the warning for the field at [index] of [route], holding
+  /// [value].
+  const FieldWithoutValueEqualityWarning(this.route, this.index, this.value);
+
+  /// The route.
+  final TypedRoute<Object?> route;
+
+  /// The index of the field in `route.fields`.
+  final int index;
+
+  /// The field.
+  final Object? value;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other.runtimeType == runtimeType &&
+          other is FieldWithoutValueEqualityWarning &&
+          other.route == route &&
+          other.index == index &&
+          other.value == value;
+
+  @override
+  int get hashCode => Object.hash(route, index, value);
+
+  @override
+  String toString() =>
+      'FieldWithoutValueEqualityWarning: field $index of $route '
+      '(${value.runtimeType}) has no value equality; keep it out of fields.';
+}

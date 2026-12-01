@@ -83,7 +83,8 @@ Check these before you migrate:
 | `parentNavigatorKey: rootNavigatorKey` | `parentNavigatorSlot: NavigatorSlot.root` |
 | `navigatorKey:` on a shell or branch | `navigatorSlot: NavigatorSlot()`; `router.navigatorOf(slot)` |
 | `GoRoute(onExit:)` | `RouteNode(onExit:)`, with the target state (see below) |
-| `debugLogDiagnostics` | `router.addListener(() => debugPrint('${router.state}'))` |
+| `debugLogDiagnostics` | a `TypedRouterObserver` that logs `didNavigate` and `didWarn` (the library prints nothing) |
+| `onException` | no unknown locations here (routes are values); a failed redirect or `onExit` reaches `TypedRouterObserver.didFail`, the state stays as it was, and `didFail` may navigate |
 
 ## Step by step
 

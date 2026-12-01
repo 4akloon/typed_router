@@ -6,10 +6,12 @@ import 'package:typed_router/src/page/page_factory.dart';
 import 'package:typed_router/src/page/page_request.dart';
 import 'package:typed_router/src/page/route_pages.dart';
 import 'package:typed_router/src/redirect/redirect_error_screen.dart';
+import 'package:typed_router/src/router/current_navigators.dart';
 import 'package:typed_router/src/state/navigation_entry.dart';
 import 'package:typed_router/src/state/page_identity.dart';
 import 'package:typed_router/src/state/shell_level.dart';
 import 'package:typed_router/src/state/typed_router_state.dart';
+import 'package:typed_router/src/tabs/branch_switching.dart';
 
 /// Turns a [TypedRouterState] into the pages of the root navigator, with a
 /// navigator of its own in every shell and every visited branch of tabs.
@@ -29,6 +31,27 @@ class NavigatorPages {
     required this._observers,
     this._errorBuilder,
   });
+
+  /// Creates the pages with their [LevelPages]: [switchingFor] switches the
+  /// branches of a tabs instance.
+  factory NavigatorPages.withLevels({
+    required RoutePages routePages,
+    required PageFactory pageFactory,
+    required NavigatorObservers observers,
+    required BranchSwitching Function(TabsEntry tabs) switchingFor,
+    Widget Function(BuildContext context, Object error)? errorBuilder,
+  }) => NavigatorPages(
+    routePages: routePages,
+    levelPages: LevelPages(
+      routePages: routePages,
+      pageFactory: pageFactory,
+      switchingFor: switchingFor,
+      currentNavigators: const CurrentNavigators(),
+    ),
+    pageFactory: pageFactory,
+    observers: observers,
+    errorBuilder: errorBuilder,
+  );
 
   final RoutePages _routePages;
   final LevelPages _levelPages;

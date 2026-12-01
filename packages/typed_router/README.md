@@ -53,6 +53,10 @@ TypedRouter.of(context).go(const RoomRoute(7)); // RoomsRoute() > RoomRoute(7)
   back and the iOS swipe reach the page on screen, with `PopScope`.
 - **Ask before leaving:** `onExit` on a node, as go_router's, asked by
   every operation that removes the page and by back.
+- **Observers:** `NavigatorObserver`s hear the nested navigators too, and
+  a `TypedRouterObserver` hears every change of the state with its kind
+  (push, pop, back, tab switch), every failed navigation, and in debug
+  builds warnings about the tree.
 - **Behaves like `Navigator` and go_router**: the same operations
   (`go`, `push`, `pop`, `replace`, `pushReplacement`, `popUntil`,
   `pushAndRemoveUntil`) doing the same things.

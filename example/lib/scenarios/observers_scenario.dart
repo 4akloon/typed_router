@@ -15,30 +15,29 @@ const observersScenario = Scenario(
         'name.',
     'Open the rooms shell and a room: the root observers hear the shell\'s '
         'navigator too, as go_router\'s do.',
-    'The "router" lines are the typed recipe: listen to the router and '
-        'name state.top with router.nameOf, the name observers see.',
+    'The "router" lines come from a TypedRouterObserver: the kind of each '
+        'change (go, push, pop, back for the back button or a gesture) and '
+        'the screen it shows, named with router.nameOf.',
   ],
   build: _build,
 );
 
 Widget _build(ScenarioFrame frame) {
   final log = ValueNotifier<List<String>>(const []);
-  // Observers hear a navigator while it builds, as with a plain Navigator:
-  // show what they heard after the frame.
+  // Observers hear a navigator while it builds: show it after the frame.
   void add(String line) => WidgetsBinding.instance.addPostFrameCallback(
     (timeStamp) => log.value = [...log.value, line],
   );
   return RouterDemo(
     frame: frame,
     createRouter: () {
-      final router = TypedRouter(
+      late final TypedRouter router;
+      router = TypedRouter(
         routes: _routes(log),
         initialRoute: const HomeRoute(),
         pageFactory: const MaterialPageFactory(),
         observers: [_LogObserver(add)],
-      );
-      router.addListener(
-        () => add('router: ${router.nameOf(router.state.top)}'),
+        routerObservers: [_RouterLog(add, () => router)],
       );
       return router;
     },
@@ -67,6 +66,22 @@ List<TreeNode<NoParentRoute>> _routes(ValueNotifier<List<String>> log) => [
     ],
   ),
 ];
+
+/// Writes every change of the router's state to the log: its kind and the
+/// name of the screen on top.
+class _RouterLog extends TypedRouterObserver {
+  _RouterLog(this._add, this._router);
+
+  final void Function(String line) _add;
+
+  // The router is made with this observer, so it comes later.
+  final TypedRouter Function() _router;
+
+  @override
+  void didNavigate(NavigationChange change) => _add(
+    'router: ${change.kind.name} ${_router().nameOf(change.next.top)}',
+  );
+}
 
 /// Writes what it hears to the log.
 class _LogObserver extends NavigatorObserver {

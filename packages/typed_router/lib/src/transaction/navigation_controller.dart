@@ -1,37 +1,46 @@
 import 'package:flutter/foundation.dart';
+import 'package:typed_router/src/observer/navigation_change.dart';
+import 'package:typed_router/src/observer/navigation_kind.dart';
+import 'package:typed_router/src/observer/router_observers.dart';
 import 'package:typed_router/src/state/typed_router_state.dart';
+import 'package:typed_router/src/transaction/change_announcement.dart';
 import 'package:typed_router/src/transaction/entry_lifecycle.dart';
 import 'package:typed_router/src/transaction/frame_phase.dart';
 import 'package:typed_router/src/transaction/left_entries.dart';
 import 'package:typed_router/src/transaction/navigation_step.dart';
-import 'package:typed_router/src/transaction/navigation_transaction.dart';
-import 'package:typed_router/src/transaction/notification_after_frame.dart';
-import 'package:typed_router/src/transaction/step_failure_report.dart';
+import 'package:typed_router/src/transaction/navigation_steps.dart';
 import 'package:typed_router/src/transaction/transaction_outcome.dart';
 
 /// The single owner of the committed [TypedRouterState].
 ///
-/// Accepts navigation candidates and changes made outside the router,
-/// commits them synchronously and notifies listeners only when the state
-/// really changed. Delegates the steps to a [NavigationTransaction].
+/// Accepts navigation candidates and changes made outside the router and
+/// commits them synchronously; a real change is told through
+/// [ChangeAnnouncement]. The steps run in [NavigationSteps].
 class NavigationController extends ChangeNotifier {
   /// Creates a controller at [initialState], without a notification;
-  /// [framePhase] tells when the frame that changed it while building ends.
+  /// [framePhase] tells when the frame that changed it while building ends;
+  /// [observers] hear every change and every failed step.
   NavigationController({
     required TypedRouterState initialState,
-    required FramePhase framePhase,
+    required this._framePhase,
     this._entryLifecycle = const EntryLifecycle.ignoring(),
+    this._observers = const RouterObservers([]),
   }) : _state = initialState,
-       _afterFrame = NotificationAfterFrame(framePhase);
+       _steps = NavigationSteps(_observers);
 
-  final NavigationTransaction _transaction = NavigationTransaction();
+  final NavigationSteps _steps;
   final LeftEntries _leftEntries = const LeftEntries();
-  final StepFailureReport _stepFailureReport = const StepFailureReport();
-  final NotificationAfterFrame _afterFrame;
+  final FramePhase _framePhase;
+  final RouterObservers _observers;
+  late final ChangeAnnouncement _announcement = ChangeAnnouncement(
+    _framePhase,
+    _observers,
+    notifyListeners,
+  );
+  NavigationKind? _externalKind;
   final EntryLifecycle _entryLifecycle;
   TypedRouterState _state;
   bool _isDisposed = false;
-  bool _isChangingWhileBuilding = false;
 
   /// The committed state.
   TypedRouterState get state => _state;
@@ -39,18 +48,18 @@ class NavigationController extends ChangeNotifier {
   /// Whether [dispose] was called.
   bool get isDisposed => _isDisposed;
 
-  /// Runs [candidate] through the [steps] of this navigation and commits
-  /// the result before returning.
+  /// Runs [candidate] through the [steps] of this navigation by [kind] and
+  /// commits the result before returning.
   ///
-  /// A step that throws is reported through [FlutterError.reportError];
-  /// the state stays as it was. In debug, navigating from inside a step
-  /// fails with an [AssertionError]. A navigation the app asks for while
-  /// widgets build is held before it comes here (`BuildPhaseNavigation`).
+  /// A step that throws is reported and the state stays; in debug, a step
+  /// that navigates fails with an [AssertionError]. A navigation asked for
+  /// while widgets build is held before it comes here.
   TransactionOutcome navigate(
     TypedRouterState candidate, {
     List<NavigationStep> steps = const [],
-  }) => switch (planned(candidate, steps: steps)) {
-    TransactionPlanned(:final state) => _commit(state),
+    NavigationKind kind = NavigationKind.go,
+  }) => switch (planned(candidate, steps: steps, kind: kind)) {
+    TransactionPlanned(:final state) => _commit(state, kind),
     final outcome => outcome,
   };
 
@@ -59,52 +68,50 @@ class NavigationController extends ChangeNotifier {
   TransactionOutcome planned(
     TypedRouterState candidate, {
     List<NavigationStep> steps = const [],
+    NavigationKind kind = NavigationKind.go,
   }) {
     _checkUsable();
-    assert(
-      !_transaction.isRunning,
-      'A navigation step navigated. Return the target state from the step '
-      'instead of calling the router.',
-    );
-    try {
-      return TransactionPlanned(_transaction.run(_state, candidate, steps));
-    } catch (error, stackTrace) {
-      // The one place that catches whatever a user step throws, reports it and
-      // leaves the state unchanged.
-      _stepFailureReport.report(error, stackTrace, candidate);
-      return TransactionFailed(error, stackTrace);
-    }
+    return _steps.planned(_state, candidate, steps, kind);
   }
 
   /// Commits [next], which [planned] settled on and whose leaving pages
   /// agreed to go.
-  TransactionOutcome commit(TypedRouterState next) {
+  TransactionOutcome commit(
+    TypedRouterState next, {
+    NavigationKind kind = NavigationKind.go,
+  }) {
     _checkUsable();
-    return _commit(next);
+    return _commit(next, kind);
   }
 
   /// Commits [next] as it is, without steps: a change the router did not
   /// start, such as a page popped by the platform.
   TransactionOutcome applyExternalChange(TypedRouterState next) {
     _checkUsable();
-    return _commit(next);
+    return _commit(next, _externalKind ?? NavigationKind.back);
+  }
+
+  /// Runs [change], whose changes made outside the router (a navigator
+  /// popping a page) are of [kind] rather than [NavigationKind.back]: the
+  /// router's own pop through the navigator.
+  void labelled(NavigationKind kind, void Function() change) {
+    _externalKind = kind;
+    try {
+      change();
+    } finally {
+      _externalKind = null;
+    }
   }
 
   /// Whether [changeWhileBuilding] runs its changes now.
-  bool get isChangingWhileBuilding => _isChangingWhileBuilding;
+  bool get isChangingWhileBuilding => _announcement.isWhileBuilding;
 
   /// Runs [changes], which navigate while widgets build: the router checking
   /// its stack as it is shown. Listeners (the `Router` above among them, which
   /// cannot be marked dirty now) hear once, after the frame; whoever builds
   /// below reads [state] in this frame.
-  void changeWhileBuilding(void Function() changes) {
-    _isChangingWhileBuilding = true;
-    try {
-      changes();
-    } finally {
-      _isChangingWhileBuilding = false;
-    }
-  }
+  void changeWhileBuilding(void Function() changes) =>
+      _announcement.whileBuilding(changes);
 
   /// Adds [listener]; throws [StateError] after [dispose].
   @override
@@ -124,22 +131,16 @@ class NavigationController extends ChangeNotifier {
     super.dispose();
   }
 
-  TransactionOutcome _commit(TypedRouterState next) {
+  TransactionOutcome _commit(TypedRouterState next, NavigationKind kind) {
     if (next == _state) return const TransactionUnchanged();
+    final change = NavigationChange(previous: _state, next: next, kind: kind);
     final entriesThatLeft = _leftEntries.between(_state, next);
     _state = next;
     if (entriesThatLeft.isNotEmpty) {
       _entryLifecycle.entriesLeft(entriesThatLeft, next);
     }
-    _notify();
+    _announcement.tell(change, () => _isDisposed);
     return TransactionCommitted(next);
-  }
-
-  void _notify() {
-    if (!_isChangingWhileBuilding) return notifyListeners();
-    _afterFrame.schedule(() {
-      if (!_isDisposed) notifyListeners();
-    });
   }
 
   void _checkUsable() {

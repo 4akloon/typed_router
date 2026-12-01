@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:typed_router/src/observer/navigation_kind.dart';
 import 'package:typed_router/src/state/typed_router_state.dart';
 import 'package:typed_router/src/transaction/navigation_controller.dart';
 
@@ -29,10 +30,10 @@ class PagePop {
   void popTo(TypedRouterState target, Object? result) {
     switch (_leavingRoute()) {
       case ModalRoute<Object?>(:final navigator?):
-        navigator.pop(result);
+        _controller.labelled(NavigationKind.pop, () => navigator.pop(result));
       case _:
         _controller.state.entries.last.recordResult(result);
-        _controller.commit(target);
+        _controller.commit(target, kind: NavigationKind.pop);
     }
   }
 

@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:typed_router/src/exit/confirmed_navigation.dart';
+import 'package:typed_router/src/observer/navigation_kind.dart';
+import 'package:typed_router/src/observer/typed_router_observer.dart';
 import 'package:typed_router/src/operation/stack_operations.dart';
 import 'package:typed_router/src/page/navigator_observers.dart';
 import 'package:typed_router/src/page/navigator_pages.dart';
@@ -109,6 +111,11 @@ class TypedRouter implements RouterConfig<Object>, Listenable {
   /// key belongs to one router shown at a time. Without it the router makes
   /// its own; [navigator] gives the navigator either way.
   ///
+  /// [routerObservers] hear the router itself: every change of [state]
+  /// with its [NavigationKind], every failed navigation, and in debug
+  /// builds warnings about the tree and the routes (see
+  /// [TypedRouterObserver]).
+  ///
   /// Needs no widgets binding. Throws [ArgumentError] when [routes] is
   /// empty, a route type has two nodes, [initialRoute]'s type has no node,
   /// or [redirectLimit] is negative.
@@ -126,6 +133,7 @@ class TypedRouter implements RouterConfig<Object>, Listenable {
     Widget Function(BuildContext context, Object error)? errorBuilder,
     List<NavigatorObserver> observers = const [],
     GlobalKey<NavigatorState>? navigatorKey,
+    List<TypedRouterObserver> routerObservers = const [],
   }) => TypedRouter._(
     RouterParts(
       routes: routes,
@@ -136,6 +144,7 @@ class TypedRouter implements RouterConfig<Object>, Listenable {
       errorBuilder: errorBuilder,
       observers: observers,
       navigatorKey: navigatorKey,
+      routerObservers: routerObservers,
     ),
     refreshListenable,
   );
@@ -207,7 +216,7 @@ class TypedRouter implements RouterConfig<Object>, Listenable {
   /// with `null`. Asked for while widgets build, it applies after the
   /// frame (debug reports it).
   void go(TypedRoute<Object?> route) =>
-      _buildPhase.run(() => _operations.go(route));
+      _buildPhase.run(NavigationKind.go, () => _operations.go(route));
 
   /// Puts [route] on top as a new entry, without its ancestors, shown in
   /// the next frame (a dialog after it: see [TypedRouter]). In tabs on
@@ -216,8 +225,10 @@ class TypedRouter implements RouterConfig<Object>, Listenable {
   /// with the result the page is popped with ([pop] or a native
   /// `Navigator.pop(context, result)`), or `null` when it leaves another
   /// way. Throws [ArgumentError] when [route]'s type has no node.
-  Future<T?> push<T>(TypedRoute<T> route) =>
-      _buildPhase.runAwaited(() => _operations.push(route));
+  Future<T?> push<T>(TypedRoute<T> route) => _buildPhase.runAwaited(
+    NavigationKind.push,
+    () => _operations.push(route),
+  );
 
   /// Closes the top route, as `Navigator.pop` and go_router's `pop`: a
   /// dialog (or another route pushed without a page) above the top page
@@ -234,7 +245,8 @@ class TypedRouter implements RouterConfig<Object>, Listenable {
   /// [ArgumentError], before anything changes, when the top route's [push]
   /// awaits another type (`Navigator.pop` refuses it too).
   @optionalTypeArgs
-  void pop<T>([T? result]) => _buildPhase.run(() => _topRoutePop.pop(result));
+  void pop<T>([T? result]) =>
+      _buildPhase.run(NavigationKind.pop, () => _topRoutePop.pop(result));
 
   /// Whether [pop] can close something: a dialog on screen, or a page above
   /// another while the error screen is not shown.
@@ -243,7 +255,10 @@ class TypedRouter implements RouterConfig<Object>, Listenable {
   /// Removes entries from the top until [predicate] holds for the top
   /// route; throws [StateError] and changes nothing when none matches.
   void popUntil(bool Function(TypedRoute<Object?> route) predicate) =>
-      _buildPhase.run(() => _operations.popUntil(predicate));
+      _buildPhase.run(
+        NavigationKind.popUntil,
+        () => _operations.popUntil(predicate),
+      );
 
   /// Shows [route] in the top page, updated in place, as go_router's
   /// `replace`: the same page, no transition, and the screen keeps its
@@ -257,15 +272,19 @@ class TypedRouter implements RouterConfig<Object>, Listenable {
   /// (`Navigator.replace` tells observers `didReplace`). With nothing below
   /// the top entry, the routes above [route] in the tree come below it, as
   /// with [go]; the top page follows the same rule either way.
-  Future<T?> replace<T>(TypedRoute<T> route) =>
-      _buildPhase.runAwaited(() => _operations.replace(route));
+  Future<T?> replace<T>(TypedRoute<T> route) => _buildPhase.runAwaited(
+    NavigationKind.replace,
+    () => _operations.replace(route),
+  );
 
   /// Shows [route] in a new page in place of the top one, with a
   /// transition, as `Navigator.pushReplacement`, whether or not entries lie
   /// below; the replaced push completes with `null`. Returns the push of
   /// [route], as [push] does.
-  Future<T?> pushReplacement<T>(TypedRoute<T> route) =>
-      _buildPhase.runAwaited(() => _operations.pushReplacement(route));
+  Future<T?> pushReplacement<T>(TypedRoute<T> route) => _buildPhase.runAwaited(
+    NavigationKind.pushReplacement,
+    () => _operations.pushReplacement(route),
+  );
 
   /// [popUntil] [predicate], then [push] [route], as one navigation. When
   /// [predicate] holds for no route, [route] stays alone, as with
@@ -274,6 +293,7 @@ class TypedRouter implements RouterConfig<Object>, Listenable {
     TypedRoute<T> route,
     bool Function(TypedRoute<Object?> route) predicate,
   ) => _buildPhase.runAwaited(
+    NavigationKind.pushAndRemoveUntil,
     () => _operations.pushAndRemoveUntil(route, predicate),
   );
 
@@ -314,7 +334,7 @@ class TypedRouter implements RouterConfig<Object>, Listenable {
   /// `refreshListenable` does: if one redirects, the stack becomes its
   /// target with the routes above it. Does nothing while the router is not
   /// shown.
-  void refresh() => _buildPhase.run(_recheck.recheck);
+  void refresh() => _buildPhase.run(NavigationKind.recheck, _recheck.recheck);
 
   /// The root navigator, or `null` while the router is not mounted in a
   /// widget tree. For code outside the widget tree that shows dialogs or

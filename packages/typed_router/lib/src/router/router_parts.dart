@@ -3,9 +3,10 @@ import 'package:typed_router/src/exit/back_pop.dart';
 import 'package:typed_router/src/exit/confirmed_navigation.dart';
 import 'package:typed_router/src/exit/exit_questions.dart';
 import 'package:typed_router/src/exit/last_page_exit.dart';
+import 'package:typed_router/src/observer/router_observers.dart';
+import 'package:typed_router/src/observer/typed_router_observer.dart';
 import 'package:typed_router/src/operation/navigation_planner.dart';
 import 'package:typed_router/src/operation/stack_operations.dart';
-import 'package:typed_router/src/page/level_pages.dart';
 import 'package:typed_router/src/page/navigator_observers.dart';
 import 'package:typed_router/src/page/navigator_pages.dart';
 import 'package:typed_router/src/page/page_factory.dart';
@@ -16,7 +17,6 @@ import 'package:typed_router/src/redirect/router_mount.dart';
 import 'package:typed_router/src/redirect/stack_recheck.dart';
 import 'package:typed_router/src/result/result_completion.dart';
 import 'package:typed_router/src/route/typed_route.dart';
-import 'package:typed_router/src/router/current_navigators.dart';
 import 'package:typed_router/src/router/root_navigator.dart';
 import 'package:typed_router/src/tabs/tabs_switching.dart';
 import 'package:typed_router/src/transaction/build_phase_navigation.dart';
@@ -27,12 +27,11 @@ import 'package:typed_router/src/transaction/retired_navigators.dart';
 import 'package:typed_router/src/tree/no_parent_route.dart';
 import 'package:typed_router/src/tree/route_tree.dart';
 import 'package:typed_router/src/tree/tree_node.dart';
+import 'package:typed_router/src/tree/unnamed_nodes.dart';
 
 /// The collaborators of one `TypedRouter`, wired from its constructor's
-/// arguments, so the router itself only delegates.
-///
-/// Validates while wiring: the tree, the initial route and the redirect limit
-/// throw [ArgumentError] here.
+/// arguments, so the router itself only delegates. Validates while wiring:
+/// the tree, the initial route and the redirect limit throw [ArgumentError].
 class RouterParts {
   /// Wires the collaborators of a router; see `TypedRouter.new` for the
   /// arguments.
@@ -45,9 +44,12 @@ class RouterParts {
     required Widget Function(BuildContext context, Object error)? errorBuilder,
     required List<NavigatorObserver> observers,
     required GlobalKey<NavigatorState>? navigatorKey,
+    required List<TypedRouterObserver> routerObservers,
   }) {
     final navigatorObservers = NavigatorObservers(observers);
     final tree = RouteTree(routes);
+    final observing = RouterObservers(routerObservers);
+    assert(UnnamedNodes(tree).warn(observing), 'Only warns.');
     final mount = RouterMount();
     final rootNavigator = RootNavigator(mount, navigatorKey ?? GlobalKey());
     final redirects = Redirects(
@@ -58,6 +60,7 @@ class RouterParts {
     final exitQuestions = ExitQuestions(
       tree,
       () => rootNavigator.current?.context,
+      observing,
     );
     // Back pops through the operations, made after the planner and pages.
     late final StackOperations operations;
@@ -76,23 +79,19 @@ class RouterParts {
         ResultCompletion(),
         RetiredNavigators(),
       ]),
+      observers: observing,
     );
     final recheck = StackRecheck(controller, planner, redirects);
     final confirmed = ConfirmedNavigation(controller, exitQuestions, recheck);
     operations = StackOperations(controller, confirmed, planner, redirects);
-    final buildPhase = BuildPhaseNavigation(framePhase, controller);
+    final buildPhase = BuildPhaseNavigation(framePhase, controller, observing);
     return RouterParts._(
       controller: controller,
       operations: operations,
       recheck: recheck,
-      pages: NavigatorPages(
+      pages: NavigatorPages.withLevels(
         routePages: routePages,
-        levelPages: LevelPages(
-          routePages: routePages,
-          pageFactory: pageFactory,
-          switchingFor: (tabs) => TabsSwitching(operations, tabs, buildPhase),
-          currentNavigators: const CurrentNavigators(),
-        ),
+        switchingFor: (tabs) => TabsSwitching(operations, tabs, buildPhase),
         pageFactory: pageFactory,
         observers: navigatorObservers,
         errorBuilder: errorBuilder,

@@ -2,8 +2,10 @@
 // before the frame ends. Tests the internal hold on a manual frame phase.
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:typed_router/src/observer/router_observers.dart';
 import 'package:typed_router/src/transaction/build_phase_navigation.dart';
 import 'package:typed_router/src/transaction/navigation_controller.dart';
+import 'package:typed_router/typed_router.dart' show NavigationKind;
 
 import '../support/route_fixtures.dart';
 import '../support/state_fixtures.dart';
@@ -22,12 +24,16 @@ void main() {
       initialState: stateOf([rooms]),
       framePhase: framePhase,
     );
-    hold = BuildPhaseNavigation(framePhase, controller);
+    hold = BuildPhaseNavigation(
+      framePhase,
+      controller,
+      const RouterObservers([]),
+    );
   });
 
   test('a navigation held past dispose is dropped', () {
     var ran = false;
-    hold.run(() => ran = true);
+    hold.run(NavigationKind.go, () => ran = true);
     controller.dispose();
 
     framePhase.endFrame();
@@ -36,7 +42,10 @@ void main() {
   });
 
   test('an awaited navigation held past dispose completes with null', () async {
-    final result = hold.runAwaited<String>(() async => 'never');
+    final result = hold.runAwaited<String>(
+      NavigationKind.push,
+      () async => 'never',
+    );
     controller.dispose();
 
     framePhase.endFrame();

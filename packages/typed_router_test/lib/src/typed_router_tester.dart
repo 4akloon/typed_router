@@ -14,8 +14,6 @@ import 'package:typed_router_test/src/predictive_back_gesture.dart';
 /// await tester.systemBack();
 /// expect(router.state.top, const RoomsRoute());
 /// ```
-///
-/// Experimental until 1.0: it may change without a major version.
 extension TypedRouterTester on WidgetTester {
   /// Presses the Android back button: sends `popRoute` as the platform
   /// does, then settles.

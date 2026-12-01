@@ -5,7 +5,6 @@ import 'package:typed_router/src/state/typed_router_state.dart';
 
 /// A navigation that failed; the state stayed as it was. What
 /// `TypedRouterObserver.didFail` hears, besides `FlutterError.reportError`.
-/// Experimental until 1.0: a new kind of failure may be added.
 ///
 /// {@category observers}
 @immutable

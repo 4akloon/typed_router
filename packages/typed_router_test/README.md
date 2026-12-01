@@ -2,7 +2,6 @@
 
 ![Flutter](https://img.shields.io/badge/Flutter-%3E%3D3.44-02569B?logo=flutter&logoColor=white)
 ![Part of](https://img.shields.io/badge/part_of-typed__navigator-informational)
-![Status](https://img.shields.io/badge/status-experimental-orange)
 ![License](https://img.shields.io/badge/license-MIT-brightgreen)
 
 **Widget test utilities for apps on [typed_router](https://github.com/4akloon/typed_router/tree/main/packages/typed_router):
@@ -90,8 +89,6 @@ expect(platform.closedApp, isTrue);
 | `PlatformNavigationLog` | `closedApp`; `frameworkHandlesBack`, every `setFrameworkHandlesBack` value. |
 
 More in the [testing guide](https://github.com/4akloon/typed_router/blob/main/packages/typed_router/doc/testing.md).
-
-Experimental until 1.0: the API may change without a major version.
 
 ## License
 

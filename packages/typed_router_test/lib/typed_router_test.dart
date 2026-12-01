@@ -13,8 +13,7 @@
 /// flutter_test's own `tester.startGesture`.
 ///
 /// Add the package to `dev_dependencies` and import it from tests only: it
-/// depends on `flutter_test`. Experimental until 1.0: it may change without
-/// a major version.
+/// depends on `flutter_test`.
 ///
 /// ```dart
 /// import 'package:typed_router_test/typed_router_test.dart';

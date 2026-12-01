@@ -6,7 +6,6 @@ import 'package:typed_router/src/observer/router_warning.dart';
 /// navigation and, in debug builds, warnings about the route tree and the
 /// routes. The router's counterpart of `NavigatorObserver`: extend it and
 /// override what you need; pass it to `TypedRouter(routerObservers:)`.
-/// Experimental until 1.0.
 ///
 /// An observer that throws is reported through `FlutterError.reportError`;
 /// the other observers and the router's listeners still hear. An observer

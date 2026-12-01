@@ -1,5 +1,5 @@
 /// How the router's state changed: which operation, or what outside the
-/// router, made a [NavigationChange]. Experimental until 1.0.
+/// router, made a [NavigationChange].
 ///
 /// A redirect is not a kind of its own: the change has the kind of the
 /// operation it redirected.

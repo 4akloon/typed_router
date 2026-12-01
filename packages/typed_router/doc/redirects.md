@@ -53,17 +53,25 @@ guards every route inside the shell or every branch of the tabs.
   `pushReplacement`, `pushAndRemoveUntil` and switching tabs. The
   redirect target goes through every redirect again.
 - **Not on the way back:** `pop`, `popUntil` and platform back (the back
-  button, gestures) run no redirects, as in go_router.
+  button, gestures) run no redirects. go_router runs them on
+  `context.pop()` for the page that comes on top; here a page under the
+  top was let through when it was shown, and a change that should send
+  the user elsewhere is a re-check (`refresh`, `refreshListenable`).
 - **When the router is shown,** for the initial route and anything
   navigated to before `runApp`.
 - **On a re-check of the whole stack:** a notification of
   `refreshListenable`, `router.refresh()`, or a change of an inherited
-  widget the redirect read through its `context`. If a route on the stack
-  is redirected, the stack becomes the redirect target with the routes
-  above it.
+  widget the redirect read through its `context`. Every route on the
+  stack is checked, not only the first one as in go_router. If a route on
+  the stack is redirected, the stack becomes the redirect target with the
+  routes above it.
 
 Order: the router's `redirect` first, then the nodes from the top of the
 tree down. The first one that returns a route wins.
+
+To let a route through, return `null`. A redirect that returns the route
+it got (or an equal copy), or `target.top`, lets it through too, at any
+depth of the stack.
 
 ## The context
 
@@ -76,7 +84,9 @@ debug, navigating from a redirect fails).
 ## Limits and errors
 
 - A chain of more than `redirectLimit` redirects (5 by default), or a
-  loop, is a `RedirectChainError` with the whole chain.
+  loop, is a `RedirectChainError` with the whole chain. A chain of copies
+  of one route usually means a redirect returns a new copy of a route
+  whose fields lack value equality: return `null` instead.
 - On an operation, a failing redirect (an exception, a chain error) is
   reported through `FlutterError.reportError` and the state stays as it
   was.

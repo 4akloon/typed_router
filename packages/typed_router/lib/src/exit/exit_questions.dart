@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:typed_router/src/exit/exit_failure_report.dart';
+import 'package:typed_router/src/state/entry_continuity.dart';
 import 'package:typed_router/src/state/navigation_entry.dart';
 import 'package:typed_router/src/state/typed_router_state.dart';
 import 'package:typed_router/src/transaction/left_entries.dart';
@@ -24,7 +25,9 @@ class ExitQuestions {
   final BuildContext? Function() _context;
   final LeftEntries _leftEntries = const LeftEntries();
   final ExitFailureReport _failureReport = const ExitFailureReport();
-  final Map<NavigationEntry, Future<bool>> _open = {};
+  // Keyed by the entry's continuity: an entry that only got its route anew
+  // is still the page whose question is open.
+  final Map<EntryContinuity, Future<bool>> _open = {};
   bool _isAsking = false;
 
   /// Whether a hook is being called right now.
@@ -70,7 +73,7 @@ class ExitQuestions {
     BuildContext context,
     TypedRouterState target,
   ) {
-    if (_open[entry] case final open?) return open;
+    if (_open[entry.continuity] case final open?) return open;
     final node = _tree.nodeFor(entry.route);
     final FutureOr<bool> answer;
     _isAsking = true;
@@ -92,10 +95,12 @@ class ExitQuestions {
         return false;
       },
     );
-    _open[entry] = later;
+    _open[entry.continuity] = later;
     unawaited(
       later.whenComplete(() {
-        if (identical(_open[entry], later)) _open.remove(entry);
+        if (identical(_open[entry.continuity], later)) {
+          _open.remove(entry.continuity);
+        }
       }),
     );
     return later;

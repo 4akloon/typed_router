@@ -1,5 +1,70 @@
 # Changelog
 
+## Unreleased
+
+- **Breaking:** `PageFactory.createPage<T>` builds a `Page<T>` for the
+  result type of the route: a route opened by `push` (and `replace`,
+  `pushReplacement`, `pushAndRemoveUntil`) gets its own type, so its page's
+  route refuses a popped result of another type, as after
+  `Navigator.push<T>`; a route opened by `go` or a redirect, and a shell's or
+  tabs' page, get `Object?`. `replace` updates a typed page in place only
+  for a route of the same result type (another type gets a new page); a
+  page of `Object?` it updates stays one. **Migration:** in your factory,
+  write `Page<T> createPage<T>(PageRequest request) => MaterialPage<T>(...)`
+  (the README's recipes show it); give a page and route class of your own
+  a type parameter too (`FadePage<T> extends Page<T>`, a `PageRoute<T>`).
+  The compiler lists every factory.
+- **Behaviour change:** a result of another type than the route's is
+  refused before the page leaves, on `Navigator.pop(context, result)` as
+  on `router.pop(result)`, as `Navigator` and go_router do: the page stays
+  and its push keeps waiting. Before, `Navigator.pop` closed the page and
+  completed the push with `null`. A page of `Object?` that `replace`
+  updated in place takes any value on `Navigator.pop`, as before.
+  **Migration:** pop with a value of the route's type, or declare the route
+  `TypedRoute<Object?>`.
+- **Behaviour change:** `router.pop()` of a page on screen takes it off its
+  navigator at once, as `Navigator.pop` and go_router's `pop` do:
+  `Navigator.canPop`, `ModalRoute.isCurrent` and observers see the page
+  below right away, and a dialog shown right after lands on it. Other
+  operations are still shown in the next frame. **Migration:** drop a
+  post-frame wait after `pop` that only waited for the page to leave.
+- **Behaviour change:** `go`, a redirect or a re-check that reaches an
+  equal route already on the stack keeps its page and `State` and gives it
+  the new value, with the callbacks outside `fields`, as go_router's `go`
+  to the same location gives the page the new `extra`; parents built by
+  `withParent` too. `go` with the same values (`identical`) changes
+  nothing. Such an update does not ask `onExit`. **Migration:** none,
+  unless a screen relied on keeping the value it was opened with.
+- **Behaviour change:** a navigation asked for while widgets build (from
+  `initState`, a `LayoutBuilder`, an observer's callback) applies after
+  the frame, in debug and release alike; debug reports it through
+  `FlutterError.reportError`. `router.state` changes after the frame, and
+  what the operation throws comes then too (a `push`'s future fails with
+  it). A router not shown yet navigates at once. Before, debug failed an
+  assertion and lost it, release applied it. **Migration:** navigate from a callback, or
+  schedule it with `addPostFrameCallback`, to silence the report.
+- **Behaviour change:** `goBranch`, `goBranchAt`, `resetBranch` and
+  `resetBranchAt` of tabs inside a branch of other tabs not on screen
+  show them, as go_router's `goBranch`: the outer tabs switch to the branch
+  that holds them, keeping every branch's stack. A `StatefulShell` kept from
+  before the tabs were built anew acts on the current tabs; with the tabs
+  nowhere on the stack, it goes to the branch's initial route. Before, the
+  call did nothing. **Migration:** none.
+- **Behaviour change:** `replace` and `pushReplacement` of the only entry
+  end as with entries below: `replace` keeps the page and its `State` and
+  shows the new value; `pushReplacement` makes a new page with it. Before,
+  both showed the old route object, and `replace` made a new page.
+  **Migration:** none.
+- **Behaviour change:** a node's redirect that returns its own route (or
+  an equal copy, or the target's top route) lets it through at any depth
+  of the stack, as `null` does; before, below the top it sent the stack to that route and dropped
+  everything above it. **Migration:** none.
+- `RedirectChainError` for a chain of copies of one route says that a
+  redirect returns a new copy, and to return `null` instead.
+- The guides describe equality and kept values ("Routes and the tree"), when
+  redirects run compared with go_router ("Redirects"), and `pop` with
+  dialogs ("Navigation").
+
 ## 0.9.0 - 2026-11-24
 
 - `RouteNode.onExit`, as go_router's `GoRoute.onExit`: asks before a page

@@ -6,7 +6,8 @@ import 'package:typed_router/src/tree/route_tree.dart';
 
 /// Plans `go`: the chain of the route from the tree, keeping what it can.
 ///
-/// Entries of the common prefix that hold equal routes stay, compared with
+/// Entries of the common prefix that hold equal routes stay (taking the new
+/// value where it is not the same one), compared with
 /// the active path or, for a route of another branch, with the entries
 /// below the tabs followed by that branch's kept stack. New entries reuse
 /// the shells and tabs of the entries they replace, wherever those stand
@@ -40,7 +41,12 @@ class GoPlan {
   ) {
     final kept = base.take(_commonPrefix(base, chain)).toList();
     return _entryChain.chained(
-      kept,
+      [
+        // An equal route that is not the same value shows in the same page:
+        // the callbacks and payloads outside its fields are the new ones.
+        for (final (index, entry) in kept.indexed)
+          _withRoute(entry, chain[index]),
+      ],
       chain.skip(kept.length),
       replaceable: [
         for (final entry in [...current.entries, ...base])
@@ -74,6 +80,13 @@ class GoPlan {
     }
     return closest;
   }
+
+  NavigationEntry _withRoute(
+    NavigationEntry entry,
+    TypedRoute<Object?> route,
+  ) => identical(entry.route, route)
+      ? entry
+      : NavigationEntry.withRoute(entry, route);
 
   int _commonPrefix(
     List<NavigationEntry> entries,

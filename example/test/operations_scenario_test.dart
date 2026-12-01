@@ -20,7 +20,8 @@ Future<void> _scrollTo(WidgetTester tester, String label) =>
 
 void main() {
   testWidgets('replace updates the step in place, pushReplacement slides a '
-      'new one, router.pop closes a dialog first', (tester) async {
+      'new one, router.pop closes a dialog first and takes a page off at '
+      'once', (tester) async {
     await startScenario(tester, stackOperationsScenario);
     await tapLabel(tester, 'push step 2');
 
@@ -31,13 +32,21 @@ void main() {
     await tapLabel(tester, 'pushReplacement with step 32');
     expect(shownState(tester), 'StepRoute(1) > StepRoute(32)');
 
-    await _scrollTo(tester, 'open a dialog');
+    // Past the dialog button, so the button is not at the list's edge.
+    await _scrollTo(tester, 'pop, then a dialog');
     await tapLabel(tester, 'open a dialog');
     expect(find.text('A dialog above the step'), findsOneWidget);
     await tapLabel(tester, 'router.pop');
     expect(find.text('A dialog above the step'), findsNothing);
     expect(shownState(tester), 'StepRoute(1) > StepRoute(32)');
 
+    await tapLabel(tester, 'pop, then a dialog');
+    expect(find.text('A dialog on the step below'), findsOneWidget);
+    expect(shownState(tester), 'StepRoute(1)');
+    await tapLabel(tester, 'router.pop');
+    expect(find.text('Step 1'), findsOneWidget);
+
+    await tapLabel(tester, 'push step 2');
     await tapLabel(tester, 'popUntil step 1');
     await tapLabel(tester, 'replace with step 11');
     await _scrollTo(tester, 'pushAndRemoveUntil step 99');

@@ -6,26 +6,26 @@ class FadePageFactory implements PageFactory {
   const FadePageFactory();
 
   @override
-  Page<Object?> createPage(PageRequest request) =>
-      _FadePage(key: request.key, name: request.name, child: request.child);
+  Page<T> createPage<T>(PageRequest request) =>
+      _FadePage<T>(key: request.key, name: request.name, child: request.child);
 }
 
 /// A page that fades its [child] in and out.
-class _FadePage extends Page<Object?> {
+class _FadePage<T> extends Page<T> {
   const _FadePage({required this.child, super.key, super.name});
 
   final Widget child;
 
   @override
-  Route<Object?> createRoute(BuildContext context) => _FadeRoute(this);
+  Route<T> createRoute(BuildContext context) => _FadeRoute<T>(this);
 }
 
 /// Shows the child of the page it holds now, not the one it was created
 /// with: the router updates pages in place (see `PageFactory`).
-class _FadeRoute extends PageRoute<Object?> {
-  _FadeRoute(_FadePage page) : super(settings: page);
+class _FadeRoute<T> extends PageRoute<T> {
+  _FadeRoute(_FadePage<T> page) : super(settings: page);
 
-  _FadePage get _page => settings as _FadePage;
+  _FadePage<T> get _page => settings as _FadePage<T>;
 
   @override
   Color? get barrierColor => null;

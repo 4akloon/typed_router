@@ -1,13 +1,9 @@
 import 'package:flutter/widgets.dart';
+import 'package:typed_router/src/exit/back_pop.dart';
 import 'package:typed_router/src/exit/confirmed_navigation.dart';
 import 'package:typed_router/src/exit/exit_questions.dart';
 import 'package:typed_router/src/exit/last_page_exit.dart';
-import 'package:typed_router/src/operation/branch_switch.dart';
-import 'package:typed_router/src/operation/entry_chain.dart';
-import 'package:typed_router/src/operation/go_plan.dart';
-import 'package:typed_router/src/operation/in_place_update.dart';
 import 'package:typed_router/src/operation/navigation_planner.dart';
-import 'package:typed_router/src/operation/shell_path.dart';
 import 'package:typed_router/src/operation/stack_operations.dart';
 import 'package:typed_router/src/page/level_pages.dart';
 import 'package:typed_router/src/page/navigator_observers.dart';
@@ -23,7 +19,9 @@ import 'package:typed_router/src/route/typed_route.dart';
 import 'package:typed_router/src/router/current_navigators.dart';
 import 'package:typed_router/src/router/root_navigator.dart';
 import 'package:typed_router/src/tabs/tabs_switching.dart';
+import 'package:typed_router/src/transaction/build_phase_navigation.dart';
 import 'package:typed_router/src/transaction/entry_lifecycles.dart';
+import 'package:typed_router/src/transaction/frame_phase.dart';
 import 'package:typed_router/src/transaction/navigation_controller.dart';
 import 'package:typed_router/src/transaction/retired_navigators.dart';
 import 'package:typed_router/src/tree/no_parent_route.dart';
@@ -56,26 +54,23 @@ class RouterParts {
       mount: mount,
       redirectLimit: redirectLimit,
     );
-    final entryChain = EntryChain(ShellPath(tree));
-    final goPlan = GoPlan(tree, entryChain);
     final exitQuestions = ExitQuestions(
       tree,
       () => rootNavigator.current?.context,
     );
+    // Back pops through the operations, made after the planner and pages.
+    late final StackOperations operations;
     final routePages = RoutePages(
       tree: tree,
       pageFactory: pageFactory,
       lastPageExit: LastPageExit(exitQuestions),
+      backPop: BackPop(() => operations),
     );
-    final planner = NavigationPlanner(
-      tree,
-      entryChain,
-      goPlan,
-      BranchSwitch(tree, entryChain, goPlan),
-      InPlaceUpdate(routePages),
-    );
+    final planner = NavigationPlanner.over(tree, routePages);
+    final framePhase = FramePhase.scheduler(hasBinding: () => mount.isShown);
     final controller = NavigationController(
       initialState: planner.startingAt(initialRoute),
+      framePhase: framePhase,
       entryLifecycle: const EntryLifecycles([
         ResultCompletion(),
         RetiredNavigators(),
@@ -83,12 +78,13 @@ class RouterParts {
     );
     final recheck = StackRecheck(controller, planner, redirects);
     final confirmed = ConfirmedNavigation(controller, exitQuestions, recheck);
-    final operations = StackOperations(
+    operations = StackOperations(
       controller,
       confirmed,
       planner,
       redirects,
     );
+    final buildPhase = BuildPhaseNavigation(framePhase, controller);
     return RouterParts._(
       controller: controller,
       operations: operations,
@@ -98,7 +94,7 @@ class RouterParts {
         levelPages: LevelPages(
           routePages: routePages,
           pageFactory: pageFactory,
-          switchingFor: (tabs) => TabsSwitching(operations, tabs),
+          switchingFor: (tabs) => TabsSwitching(operations, tabs, buildPhase),
           currentNavigators: const CurrentNavigators(),
         ),
         pageFactory: pageFactory,
@@ -109,6 +105,7 @@ class RouterParts {
       observers: navigatorObservers,
       rootNavigator: rootNavigator,
       confirmed: confirmed,
+      buildPhase: buildPhase,
     );
   }
 
@@ -121,6 +118,7 @@ class RouterParts {
     required this.observers,
     required this.rootNavigator,
     required this.confirmed,
+    required this.buildPhase,
   });
 
   /// The observers of the root navigator and of the nested ones.
@@ -146,4 +144,7 @@ class RouterParts {
 
   /// Commits the operations once the pages they remove agree to leave.
   final ConfirmedNavigation confirmed;
+
+  /// Holds a navigation asked for while widgets build until the frame ends.
+  final BuildPhaseNavigation buildPhase;
 }

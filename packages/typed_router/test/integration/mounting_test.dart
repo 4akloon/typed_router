@@ -33,7 +33,7 @@ void main() {
 
     expect(find.text('Room 7'), findsOneWidget);
     expect(find.text('Rooms', skipOffstage: false), findsOneWidget);
-    expect(pageShowing(tester, 'Room 7'), isA<TestPage>());
+    expect(pageShowing(tester, 'Room 7'), isA<TestPage<Object?>>());
   });
 
   testWidgets('a screen is built from its node with the typed route', (

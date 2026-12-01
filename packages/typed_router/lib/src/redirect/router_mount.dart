@@ -12,6 +12,9 @@ class RouterMount {
   /// `null` while the router is not shown.
   BuildContext? get context => _context;
 
+  /// Whether the router is shown (so the binding exists).
+  bool get isShown => _context != null;
+
   /// The router is shown under [context].
   void attach(BuildContext context) => _context = context;
 

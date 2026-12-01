@@ -21,6 +21,9 @@ const stackOperationsScenario = Scenario(
         'Navigator does.',
     '"open a dialog", then its "router.pop": the dialog closes, the step '
         'stays, as Navigator.pop does.',
+    '"pop, then a dialog" pops the step and opens a dialog in the same '
+        'callback: router.pop takes the page off at once, as Navigator.pop '
+        'does, so the dialog lands on the step below.',
     '"pop" is disabled on the last step: router.canPop is false.',
   ],
   build: _build,
@@ -81,16 +84,31 @@ class _StepPage extends StatelessWidget {
               router.pushAndRemoveUntil(const StepRoute(99), _isFirstStep),
         ),
         DemoButton('open a dialog', onPressed: () => _openDialog(context)),
+        DemoButton(
+          'pop, then a dialog',
+          onPressed: router.canPop ? () => _popThenOpenDialog(context) : null,
+        ),
         DemoButton('pop', onPressed: router.canPop ? router.pop<void> : null),
       ],
     );
   }
 }
 
-void _openDialog(BuildContext context) => showDialog<void>(
+/// Pops the step, then opens a dialog from the navigator: it lands on the
+/// step below, which is on top once `pop` returns.
+void _popThenOpenDialog(BuildContext context) {
+  final navigator = Navigator.of(context);
+  TypedRouter.of(context).pop();
+  _openDialog(navigator.context, text: 'A dialog on the step below');
+}
+
+void _openDialog(
+  BuildContext context, {
+  String text = 'A dialog above the step',
+}) => showDialog<void>(
   context: context,
   builder: (context) => AlertDialog(
-    content: const Text('A dialog above the step'),
+    content: Text(text),
     actions: [
       TextButton(
         onPressed: () => TypedRouter.of(context).pop(),

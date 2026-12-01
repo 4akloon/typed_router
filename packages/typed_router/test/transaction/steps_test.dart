@@ -74,16 +74,6 @@ void main() {
     expect(outcome, isA<TransactionFailed>());
     expect(reportedErrors.details.single.exception, isA<AssertionError>());
   });
-
-  test('navigating while widgets build fails in debug', () {
-    final controller = controllerAtRooms();
-    framePhase.isBuilding = true;
-
-    expect(
-      () => controller.navigate(stateOf([rooms, room7])),
-      throwsAssertionError,
-    );
-  });
 }
 
 /// A route only these tests navigate to.

@@ -87,6 +87,12 @@ StatefulShellNode(
     initial route (go_router's `goBranch(index, initialLocation: true)`);
   - `currentIndex`, `activeBranch`, `branches`: for index-based widgets.
 - Switching is a navigation: redirects run, listeners hear about it.
+- Tabs inside a branch of other tabs not on screen come first: their
+  `goBranch` or `resetBranch` switches the outer tabs to the branch that
+  holds them, keeping every stack, as go_router's `goBranch`. A
+  `StatefulShell` kept from before the tabs were built anew acts on the
+  current ones; with the tabs nowhere on the stack, it goes to the
+  branch's initial route.
 - Nodes inside a branch start their own chains (`NoParentRoute`), so a
   branch's routes fit anywhere in the tree.
 

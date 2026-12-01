@@ -24,9 +24,38 @@ class MembersRoute extends TypedRoute<void> {
 - **Equality decides page identity.** While an equal route stays in the
   same place on the stack, its page and the screen's `State` are kept;
   a different route gets a new page.
+- **A kept page shows the newest value.** A `go`, a redirect or a
+  re-check that reaches an equal route keeps the page and its `State` and
+  gives the screen the new value, with the callbacks it carries, as
+  go_router's `go` to the same location gives the page the new `extra`.
+  `replace` does the same for the top page. `go` with the same value
+  (`identical`) changes nothing.
+- **Callbacks and payloads go outside `fields`.** A closure, a `List` or
+  an object without `==` among the fields makes equal routes unequal:
+  every `go` builds a new page and loses the screen's `State`, and a
+  redirect that returns a copy never lets the route through. Keep them as
+  plain fields of the class, out of `fields`:
+
+  ```dart
+  class EditorRoute extends TypedRoute<void> {
+    const EditorRoute(this.id, {required this.onSave});
+
+    final int id;
+    final void Function(String text) onSave; // not part of equality
+
+    @override
+    List<Object?> get fields => [id];
+  }
+  ```
 - **`T` is the result type.** `class PickColorRoute extends
   TypedRoute<Color>` makes `router.push(const PickColorRoute())` a
-  `Future<Color?>`.
+  `Future<Color?>`. A route opened by `push` (or `replace`,
+  `pushReplacement`, `pushAndRemoveUntil`) refuses a popped result of
+  another type before its page leaves, on `router.pop` and
+  `Navigator.pop` alike, as a `Route<T>` of `Navigator.push<T>` does. A
+  route opened by `go` or a redirect takes any result, as in go_router;
+  so does `Navigator.pop` on a page of it that `replace` updated in place
+  (`router.pop` checks the type there too).
 - **Routes are plain data.** How a route is shown, guarded or placed is
   declared on its node in the tree, not on the route.
 - **Marker interfaces describe routes.** `class AccountRoute extends

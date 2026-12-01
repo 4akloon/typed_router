@@ -72,8 +72,10 @@ class RouteNode<R extends TypedRoute<Object?>> extends TreeNode<NoParentRoute> {
   /// node's route for that target: the one on the stack, or the one
   /// `withParent` builds for a descendant. The router's own redirect runs
   /// first, then the nodes from the top of the tree down; the first that
-  /// redirects wins. [context] is the context of the `Router` showing the
-  /// router; an inherited widget the redirect depends on re-runs it.
+  /// redirects wins: returning `null`, [route] or an equal copy lets the
+  /// route through, at any depth of the stack. [context] is the context of
+  /// the `Router` showing the router; an inherited widget the redirect
+  /// depends on re-runs it.
   ///
   /// ```dart
   /// RouteNode<RoomsRoute>(

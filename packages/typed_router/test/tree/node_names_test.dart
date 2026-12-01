@@ -14,8 +14,8 @@ class _NamelessPageFactory implements PageFactory {
   const _NamelessPageFactory();
 
   @override
-  Page<Object?> createPage(PageRequest request) =>
-      TestPage(key: request.key, child: request.child);
+  Page<T> createPage<T>(PageRequest request) =>
+      TestPage<T>(key: request.key, child: request.child);
 }
 
 Future<Object?> _errorOf(WidgetTester tester, PageFactory factory) async {

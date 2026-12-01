@@ -9,6 +9,7 @@ import 'package:typed_router/typed_router.dart';
 import '../support/app_fixtures.dart';
 import '../support/operation_fixtures.dart';
 import '../support/route_fixtures.dart';
+import '../support/shell_fixtures.dart';
 import '../support/tabs_fixtures.dart';
 
 /// One factory, two kinds of page: a sheet for nodes named 'sheet'.
@@ -81,5 +82,19 @@ void main() {
       '*FriendsBranch: [FriendsRoute() > FriendRoute(ann)]}',
     );
     expect(find.text('Friend ann'), findsOneWidget);
+  });
+
+  testWidgets('replace of the only page of a shell keeps the shell', (
+    tester,
+  ) async {
+    final log = FrameLog();
+    final router = await pumpShellApp(tester, account, log: log);
+    await settled(tester, () => router.push(users).ignore());
+
+    await settled(tester, () => router.replace(editNote).ignore());
+
+    expect(router.state.routes, const [account, editNote]);
+    expect(find.text('Edit note'), findsOneWidget);
+    expect(log.createdFrames, 1);
   });
 }

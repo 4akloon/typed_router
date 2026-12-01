@@ -44,8 +44,9 @@ class TopReplacement {
     }
     return current.showing([
       ...below,
-      _entryChain.entryPushedAbove(
+      _entryChain.entryReplacing(
         below.last.levels,
+        current.entries.last.levels,
         route,
         pendingResult: pendingResult,
       ),

@@ -59,6 +59,12 @@
   an equal copy, or the target's top route) lets it through at any depth
   of the stack, as `null` does; before, below the top it sent the stack to that route and dropped
   everything above it. **Migration:** none.
+- `go` into a kept branch of tabs that sit inside a kept branch of other
+  tabs keeps that branch's pages and their `State`, and every stack on the
+  way, as a kept branch on screen does; before, its screens were built
+  anew.
+- `replace` of a shell's only page keeps the shell, its navigator and its
+  `State`, as go_router's `replace`; before, it built a new shell.
 - `RedirectChainError` for a chain of copies of one route says that a
   redirect returns a new copy, and to return `null` instead.
 - The guides describe equality and kept values ("Routes and the tree"), when

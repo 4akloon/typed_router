@@ -162,6 +162,9 @@ WidgetsBinding.instance.addPostFrameCallback(
 
 - `router.navigator` is the root `NavigatorState`, or `null` while the
   router is not shown: `router.navigator?.overlay` for a toast service.
+- `TypedRouter(navigatorKey: rootKey)` gives the root navigator a key of
+  the app's own, for code that reads `rootKey.currentContext` (a service
+  locator, another package), as `GoRouter(navigatorKey:)`.
 - `router.navigatorOf(slot)` is the navigator of a shell or branch with
   that [navigator slot](https://github.com/4akloon/typed_router/blob/main/packages/typed_router/doc/shells_and_tabs.md#navigator-slots), for a dialog
   inside it. Inside the shell, `Navigator.of(context)` is that navigator

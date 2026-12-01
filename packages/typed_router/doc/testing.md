@@ -33,6 +33,37 @@ test prints `[RoomsRoute(), RoomRoute(7)]`; `router.state` itself prints
 as `RoomsRoute() > RoomRoute(7)`. Assert on the screen too: a
 state-only assertion can hide a page that never rendered.
 
+## Every route has a node
+
+A route type without a node fails only when the app navigates to it, a
+node without a name drops the screen from Sentry and analytics, and a
+field without value equality makes equal routes unequal. One test over a
+sample value of every route catches all three:
+
+```dart
+/// One value per route class of the app, built anew on every call (not
+/// const: two calls must build different, equal values).
+List<TypedRoute<Object?>> sampleRoutes() => [
+  RoomsRoute(),
+  RoomRoute(7),
+  SignInRoute(returnTo: AccountRoute()),
+];
+
+test('every route has a named node and value equality', () {
+  final router = createRouter();
+  addTearDown(router.dispose);
+  final again = sampleRoutes();
+
+  for (final (index, route) in sampleRoutes().indexed) {
+    // nameOf throws an ArgumentError for a route type without a node.
+    expect(router.nameOf(route), isNotNull, reason: '$route has no name');
+    expect(route, again[index], reason: '$route has a field without ==');
+  }
+});
+```
+
+The example app keeps this test in `example/test/route_samples_test.dart`.
+
 ## Redirects
 
 Test redirects through the app first: show the router, change the session

@@ -16,7 +16,7 @@ const observersScenario = Scenario(
     'Open the rooms shell and a room: the root observers hear the shell\'s '
         'navigator too, as go_router\'s do.',
     'The "router" lines are the typed recipe: listen to the router and '
-        'read state.top.',
+        'name state.top with router.nameOf, the name observers see.',
   ],
   build: _build,
 );
@@ -37,7 +37,9 @@ Widget _build(ScenarioFrame frame) {
         pageFactory: const MaterialPageFactory(),
         observers: [_LogObserver(add)],
       );
-      router.addListener(() => add('router: ${router.state.top}'));
+      router.addListener(
+        () => add('router: ${router.nameOf(router.state.top)}'),
+      );
       return router;
     },
   );

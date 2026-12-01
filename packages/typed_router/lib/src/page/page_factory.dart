@@ -9,9 +9,11 @@ import 'package:typed_router/src/page/page_request.dart';
 /// the recipes for `MaterialPage` (`package:material_ui`) and
 /// `CupertinoPage` (`package:cupertino_ui`).
 ///
-/// The page must use [PageRequest.key] and [PageRequest.name]; the router
-/// throws [StateError] otherwise. Its route must show the child of the page
-/// it currently holds, as `MaterialPage` and `CupertinoPage` do: the router
+/// The page must use [PageRequest.key] (the router throws [StateError]
+/// otherwise) and [PageRequest.name] (in debug, an assertion fails
+/// otherwise; a release build works without it). Its route must show the
+/// child of the page it currently holds, as `MaterialPage` and
+/// `CupertinoPage` do: the router
 /// updates a page in place (a shell's page gets a new navigator on every
 /// navigation), and a route that keeps the first child shows a stale
 /// screen. A factory does

@@ -65,6 +65,20 @@
   anew.
 - `replace` of a shell's only page keeps the shell, its navigator and its
   `State`, as go_router's `replace`; before, it built a new shell.
+- `TypedRouter(navigatorKey:)`, as `GoRouter(navigatorKey:)`: the root
+  navigator takes the app's own `GlobalKey`, so code outside the widget
+  tree that reads `navigatorKey.currentContext` (services, dialogs, other
+  packages) keeps working after a migration.
+- `TypedRouter.nameOf(route)`: the `name` of the node that shows a route,
+  the same `RouteSettings.name` observers see, for code that listens to the
+  router (analytics, session replay).
+- **Behaviour change:** a page factory that drops `request.name` fails an
+  assertion in debug instead of throwing a `StateError` in every build; a
+  release build shows the page. A dropped `request.key` still throws.
+  **Migration:** none.
+- The migration guide names the behaviour that differs from go_router and
+  maps `navigatorKey` and the node's name; the testing guide has a test
+  that checks every route for a named node and value equality.
 - `RedirectChainError` for a chain of copies of one route says that a
   redirect returns a new copy, and to return `null` instead.
 - The guides describe equality and kept values ("Routes and the tree"), when

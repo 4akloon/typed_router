@@ -55,6 +55,10 @@ class RouteTree {
   /// show it.
   void ensurePlaced(TypedRoute<Object?> route) => _registry.placementOf(route);
 
+  /// The `name` of [route]'s node, `null` for a node without one; throws
+  /// [ArgumentError] when no node shows [route]'s type.
+  String? nameOf(TypedRoute<Object?> route) => nodeFor(route).name;
+
   /// The node of [route]'s type.
   ///
   /// Throws [ArgumentError] when [route]'s type has no node.

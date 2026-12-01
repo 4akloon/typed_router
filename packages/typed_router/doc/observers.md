@@ -58,6 +58,15 @@ The listener gets typed routes, sees `go`, `replace` and tab switches
 alike, and does not depend on page names. Routes pushed imperatively
 (`showDialog`) are not in the state; observers see those.
 
+The same name observers see comes from `router.nameOf(route)`, for any
+route of the tree, on screen or not:
+
+```dart
+router.addListener(() {
+  clarity.setScreenName(router.nameOf(router.state.top) ?? 'unnamed');
+});
+```
+
 Prefer a `switch` on route types or the node's `name` over
 `route.toString()` or `runtimeType` for anything stable: type names are
 minified on the web and obfuscated in release builds.

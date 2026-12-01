@@ -148,8 +148,8 @@ class CupertinoPageFactory implements PageFactory {
 `package:flutter/material.dart` and `package:flutter/cupertino.dart` work
 too; Flutter 3.50 deprecates them in favour of these packages.
 
-Pass `request.key` and `request.name` to the page: the router checks the
-key, and observers see the name. A custom transition: see
+Pass `request.key` and `request.name` to the page: the router checks
+the key (and, in debug, the name), and observers see the name. A custom transition: see
 [Page factories](https://github.com/4akloon/typed_router/blob/main/packages/typed_router/doc/page_factories.md).
 
 ## Guides

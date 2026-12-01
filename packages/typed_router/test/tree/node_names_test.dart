@@ -69,14 +69,15 @@ void main() {
     expect('$error', contains('rooms list'));
   });
 
-  testWidgets('a factory that drops request.name fails with its name', (
-    tester,
-  ) async {
+  testWidgets('a factory that drops request.name fails an assert with its '
+      'name, one that drops the key a StateError', (tester) async {
     final error = await _errorOf(tester, const _NamelessPageFactory());
 
-    expect(error, isA<StateError>());
+    expect(error, isA<AssertionError>());
     expect('$error', contains('_NamelessPageFactory'));
+    expect('$error', contains('rooms list'));
     expect('$error', contains('request.name'));
+    expect(await _errorOf(tester, const KeylessPageFactory()), isStateError);
   });
 
   test('a tree error about a named node names it', () {

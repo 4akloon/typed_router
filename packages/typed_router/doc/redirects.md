@@ -53,16 +53,16 @@ guards every route inside the shell or every branch of the tabs.
   `pushReplacement`, `pushAndRemoveUntil` and switching tabs. The
   redirect target goes through every redirect again.
 - **Not on the way back:** `pop`, `popUntil` and platform back (the back
-  button, gestures) run no redirects. go_router runs them on
-  `context.pop()` for the page that comes on top; here a page under the
-  top was let through when it was shown, and a change that should send
+  button, gestures) run no redirects. go_router runs them again on
+  `context.pop()`, for the location left after the pop; here a page under
+  the top was let through when it was shown, and a change that should send
   the user elsewhere is a re-check (`refresh`, `refreshListenable`).
 - **When the router is shown,** for the initial route and anything
   navigated to before `runApp`.
 - **On a re-check of the whole stack:** a notification of
   `refreshListenable`, `router.refresh()`, or a change of an inherited
   widget the redirect read through its `context`. Every route on the
-  stack is checked, not only the first one as in go_router. If a route on
+  stack is checked, pages pushed on top included. If a route on
   the stack is redirected, the stack becomes the redirect target with the
   routes above it.
 

@@ -10,6 +10,7 @@ abstract interface class AuthArea {}
 /// The route tree of the sign-in guard scenario.
 List<TreeNode<NoParentRoute>> signInRoutes(SignInSession session) => [
   RouteNode<HomeRoute>(
+    name: 'home',
     build: (context, home) => DemoPage(
       title: 'Home',
       text: 'Anyone can see this page.',
@@ -26,6 +27,7 @@ List<TreeNode<NoParentRoute>> signInRoutes(SignInSession session) => [
     ),
     children: [
       RouteNode<AccountRoute>(
+        name: 'account',
         build: (context, account) => DemoPage(
           title: 'Account',
           text: 'Signed in.',
@@ -36,12 +38,14 @@ List<TreeNode<NoParentRoute>> signInRoutes(SignInSession session) => [
         ),
       ).withParent((account) => const HomeRoute()),
       RouteNode<AdminRoute>(
+        name: 'admin',
         build: (context, admin) =>
             const DemoPage(title: 'Admin', text: 'Admins only.', actions: []),
         redirect: (context, admin, target) =>
             session.isAdmin ? null : const NotAllowedRoute(),
       ).withParent((admin) => const HomeRoute()),
       RouteNode<NotAllowedRoute>(
+        name: 'not allowed',
         build: (context, notAllowed) => const DemoPage(
           title: 'Not allowed',
           text: 'The Admin node redirected here: no admin role.',
@@ -51,6 +55,7 @@ List<TreeNode<NoParentRoute>> signInRoutes(SignInSession session) => [
     ],
   ),
   RouteNode<SignInRoute>(
+    name: 'sign in',
     build: (context, signIn) => DemoPage(
       title: 'Sign in',
       text: 'Then return to ${signIn.returnTo}.',

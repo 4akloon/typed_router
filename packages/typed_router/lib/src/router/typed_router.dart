@@ -19,6 +19,7 @@ import 'package:typed_router/src/transaction/build_phase_navigation.dart';
 import 'package:typed_router/src/transaction/navigation_controller.dart';
 import 'package:typed_router/src/tree/navigator_slot.dart';
 import 'package:typed_router/src/tree/no_parent_route.dart';
+import 'package:typed_router/src/tree/route_tree.dart';
 import 'package:typed_router/src/tree/tree_node.dart';
 
 /// The application's router: owns the route tree and the current
@@ -102,6 +103,12 @@ class TypedRouter implements RouterConfig<Object>, Listenable {
   /// node's `RouteNode.name`. For typed events, listen to the router itself
   /// and read [state].
   ///
+  /// [navigatorKey] keys the root `Navigator`, as `GoRouter.navigatorKey`:
+  /// give one when code outside the widget tree reads
+  /// `navigatorKey.currentContext` (services, dialogs, other packages). One
+  /// key belongs to one router shown at a time. Without it the router makes
+  /// its own; [navigator] gives the navigator either way.
+  ///
   /// Needs no widgets binding. Throws [ArgumentError] when [routes] is
   /// empty, a route type has two nodes, [initialRoute]'s type has no node,
   /// or [redirectLimit] is negative.
@@ -118,6 +125,7 @@ class TypedRouter implements RouterConfig<Object>, Listenable {
     int redirectLimit = 5,
     Widget Function(BuildContext context, Object error)? errorBuilder,
     List<NavigatorObserver> observers = const [],
+    GlobalKey<NavigatorState>? navigatorKey,
   }) => TypedRouter._(
     RouterParts(
       routes: routes,
@@ -127,6 +135,7 @@ class TypedRouter implements RouterConfig<Object>, Listenable {
       redirectLimit: redirectLimit,
       errorBuilder: errorBuilder,
       observers: observers,
+      navigatorKey: navigatorKey,
     ),
     refreshListenable,
   );
@@ -139,6 +148,7 @@ class TypedRouter implements RouterConfig<Object>, Listenable {
       _mount = parts.mount,
       _observers = parts.observers,
       _rootNavigator = parts.rootNavigator,
+      _tree = parts.tree,
       _confirmed = parts.confirmed,
       _buildPhase = parts.buildPhase {
     _refreshListenable?.addListener(refresh);
@@ -152,6 +162,7 @@ class TypedRouter implements RouterConfig<Object>, Listenable {
   final RouterMount _mount;
   final Listenable? _refreshListenable;
   final RootNavigator _rootNavigator;
+  final RouteTree _tree;
   final ConfirmedNavigation _confirmed;
   final BuildPhaseNavigation _buildPhase;
   final BackButtonDispatcher _backButtonDispatcher = RootBackButtonDispatcher();
@@ -309,6 +320,20 @@ class TypedRouter implements RouterConfig<Object>, Listenable {
   /// widget tree. For code outside the widget tree that shows dialogs or
   /// overlays: `router.navigator?.overlay`.
   NavigatorState? get navigator => _delegate.navigator;
+
+  /// The `name` of the [RouteNode] that shows [route], as the page's
+  /// `RouteSettings.name`; `null` for a node without one. Works for any
+  /// route of the tree, on screen or not.
+  ///
+  /// Throws [ArgumentError] when no node shows routes of [route]'s type,
+  /// as a navigation to it does.
+  ///
+  /// ```dart
+  /// router.addListener(() {
+  ///   clarity.setScreenName(router.nameOf(router.state.top) ?? 'unnamed');
+  /// });
+  /// ```
+  String? nameOf(TypedRoute<Object?> route) => _tree.nameOf(route);
 
   /// The navigator of [slot] (a `ShellNode`'s or `BranchNode`'s
   /// `navigatorSlot`) on the active path, nearest the top: for code outside

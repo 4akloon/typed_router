@@ -44,11 +44,12 @@ class RouterParts {
     required int redirectLimit,
     required Widget Function(BuildContext context, Object error)? errorBuilder,
     required List<NavigatorObserver> observers,
+    required GlobalKey<NavigatorState>? navigatorKey,
   }) {
     final navigatorObservers = NavigatorObservers(observers);
     final tree = RouteTree(routes);
     final mount = RouterMount();
-    final rootNavigator = RootNavigator(mount);
+    final rootNavigator = RootNavigator(mount, navigatorKey ?? GlobalKey());
     final redirects = Redirects(
       resolver: RedirectResolver(tree: tree, routerRedirect: redirect),
       mount: mount,
@@ -99,6 +100,7 @@ class RouterParts {
       mount: mount,
       observers: navigatorObservers,
       rootNavigator: rootNavigator,
+      tree: tree,
       confirmed: confirmed,
       buildPhase: buildPhase,
     );
@@ -112,6 +114,7 @@ class RouterParts {
     required this.mount,
     required this.observers,
     required this.rootNavigator,
+    required this.tree,
     required this.confirmed,
     required this.buildPhase,
   });
@@ -136,6 +139,9 @@ class RouterParts {
 
   /// The root navigator's key, and the navigator while it is shown.
   final RootNavigator rootNavigator;
+
+  /// The node of every route type.
+  final RouteTree tree;
 
   /// Commits the operations once the pages they remove agree to leave.
   final ConfirmedNavigation confirmed;

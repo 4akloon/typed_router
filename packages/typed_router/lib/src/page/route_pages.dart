@@ -77,7 +77,8 @@ class RoutePages {
       : screen;
 
   /// The page [factory] creates for [request], which shows [description];
-  /// throws [StateError] when the factory dropped the request's key or name.
+  /// throws [StateError] when the factory dropped the request's key; in
+  /// debug, fails an assertion when it dropped the name.
   Page<Object?> created(
     PageFactory factory,
     PageRequest request,
@@ -101,12 +102,13 @@ class RoutePages {
         'request.key. Pass `key: request.key` to the page.',
       );
     }
-    if (page.name != request.name) {
-      throw StateError(
-        '${factory.runtimeType} created a page for $description without '
-        'request.name. Pass `name: request.name` to the page.',
-      );
-    }
+    // A name lost loses the screen in analytics, not the stack: debug only,
+    // so a release build still works.
+    assert(
+      page.name == request.name,
+      '${factory.runtimeType} created a page for $description without '
+      'request.name. Pass `name: request.name` to the page.',
+    );
     return page;
   }
 }

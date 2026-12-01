@@ -78,12 +78,7 @@ class RouterParts {
     );
     final recheck = StackRecheck(controller, planner, redirects);
     final confirmed = ConfirmedNavigation(controller, exitQuestions, recheck);
-    operations = StackOperations(
-      controller,
-      confirmed,
-      planner,
-      redirects,
-    );
+    operations = StackOperations(controller, confirmed, planner, redirects);
     final buildPhase = BuildPhaseNavigation(framePhase, controller);
     return RouterParts._(
       controller: controller,

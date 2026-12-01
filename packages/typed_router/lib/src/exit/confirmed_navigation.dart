@@ -104,12 +104,7 @@ class ConfirmedNavigation {
 
 /// A navigation waiting for its `onExit` answers.
 class _WaitingNavigation {
-  _WaitingNavigation(
-    this.from,
-    this.target,
-    this.afterwards,
-    this.commit,
-  );
+  _WaitingNavigation(this.from, this.target, this.afterwards, this.commit);
 
   final TypedRouterState from;
   final TypedRouterState target;

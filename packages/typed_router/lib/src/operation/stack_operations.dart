@@ -72,10 +72,7 @@ class StackOperations {
   );
 
   /// See `TypedRouter.pop`.
-  void pop(
-    Object? result, {
-    void Function(TypedRouterState target)? commit,
-  }) {
+  void pop(Object? result, {void Function(TypedRouterState target)? commit}) {
     if (!canPop) throw StateError(_nothingToPop);
     final top = _state.entries.last..checkResult(result);
     _confirmed.navigate(

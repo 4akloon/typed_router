@@ -34,10 +34,7 @@ class TopRoutePop {
       navigator.pop(result);
       return;
     }
-    _operations.pop(
-      result,
-      commit: (target) => _pagePop.popTo(target, result),
-    );
+    _operations.pop(result, commit: (target) => _pagePop.popTo(target, result));
   }
 
   /// The navigator whose top route stands above the state's top page: the

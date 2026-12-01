@@ -55,11 +55,7 @@ class EntryChain {
     PendingResult<Object?>? pendingResult,
   }) => NavigationEntry(
     route,
-    levels: _shellPath.levelsReplacing(
-      route,
-      below: below,
-      replaced: replaced,
-    ),
+    levels: _shellPath.levelsReplacing(route, below: below, replaced: replaced),
     pendingResult: pendingResult,
   );
 

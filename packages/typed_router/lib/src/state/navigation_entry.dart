@@ -42,10 +42,8 @@ class NavigationEntry {
   /// [entry] holding [route], a value equal to its route: the same page, the
   /// same push awaiting it, the same entry for whoever asks whether it left
   /// ([continuity]). What `go` keeps of an entry whose route it got anew.
-  NavigationEntry.withRoute(
-    NavigationEntry entry,
-    this.route,
-  ) : levels = entry.levels,
+  NavigationEntry.withRoute(NavigationEntry entry, this.route)
+    : levels = entry.levels,
       _pendingResult = entry._pendingResult,
       _pageType = entry._pageType,
       page = entry.page,

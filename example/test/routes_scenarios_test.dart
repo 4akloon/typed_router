@@ -135,6 +135,6 @@ void main() {
 
     expect(find.text('observer: push home'), findsOneWidget);
     expect(find.text('observer: push room'), findsOneWidget);
-    expect(find.text('router: room'), findsOneWidget);
+    expect(find.text('router: push room'), findsOneWidget);
   });
 }

@@ -31,6 +31,17 @@
 /// {@category migrating-from-go-router}
 library;
 
+export 'src/observer/navigation_change.dart' show NavigationChange;
+export 'src/observer/navigation_failure.dart'
+    show ExitFailure, NavigationFailure, RedirectFailure;
+export 'src/observer/navigation_kind.dart' show NavigationKind;
+export 'src/observer/router_warning.dart'
+    show
+        FieldWithoutValueEqualityWarning,
+        NavigationDuringBuildWarning,
+        RouterWarning,
+        UnnamedNodeWarning;
+export 'src/observer/typed_router_observer.dart' show TypedRouterObserver;
 export 'src/page/page_factory.dart' show PageFactory;
 export 'src/page/page_request.dart' show PageRequest;
 export 'src/redirect/redirect_chain_error.dart' show RedirectChainError;

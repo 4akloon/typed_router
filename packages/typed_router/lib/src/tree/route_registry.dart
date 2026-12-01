@@ -37,6 +37,14 @@ class RouteRegistry {
   bool hasNodeFor(TypedRoute<Object?> route) =>
       _placements.containsKey(route.runtimeType);
 
+  /// The route types whose node has no `name`, in the order they were
+  /// placed.
+  Iterable<Type> get unnamedRouteTypes => [
+    for (final MapEntry(key: routeType, value: placement)
+        in _placements.entries)
+      if (placement.node.name == null) routeType,
+  ];
+
   /// Where [route]'s type sits in the tree.
   RoutePlacement placementOf(TypedRoute<Object?> route) =>
       _placements[route.runtimeType] ??

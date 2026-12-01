@@ -1,3 +1,4 @@
+import 'package:typed_router/src/observer/navigation_kind.dart';
 import 'package:typed_router/src/operation/stack_operations.dart';
 
 /// Back on a page whose node has `onExit`, once nothing on the page refuses
@@ -17,5 +18,6 @@ class BackPop {
   final StackOperations Function() _operations;
 
   /// Pops the top page with [result].
-  void pop(Object? result) => _operations().pop(result);
+  void pop(Object? result) =>
+      _operations().pop(result, kind: NavigationKind.back);
 }

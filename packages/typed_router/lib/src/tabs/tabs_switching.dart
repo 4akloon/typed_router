@@ -1,3 +1,4 @@
+import 'package:typed_router/src/observer/navigation_kind.dart';
 import 'package:typed_router/src/operation/stack_operations.dart';
 import 'package:typed_router/src/state/shell_level.dart';
 import 'package:typed_router/src/tabs/branch_switching.dart';
@@ -14,10 +15,14 @@ class TabsSwitching implements BranchSwitching {
   final BuildPhaseNavigation _buildPhase;
 
   @override
-  void goBranch(Type branch) =>
-      _buildPhase.run(() => _operations.goBranch(_tabs, branch));
+  void goBranch(Type branch) => _buildPhase.run(
+    NavigationKind.branchSwitch,
+    () => _operations.goBranch(_tabs, branch),
+  );
 
   @override
-  void resetBranch(Type branch) =>
-      _buildPhase.run(() => _operations.resetBranch(_tabs, branch));
+  void resetBranch(Type branch) => _buildPhase.run(
+    NavigationKind.branchReset,
+    () => _operations.resetBranch(_tabs, branch),
+  );
 }

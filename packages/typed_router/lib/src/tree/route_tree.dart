@@ -55,6 +55,9 @@ class RouteTree {
   /// show it.
   void ensurePlaced(TypedRoute<Object?> route) => _registry.placementOf(route);
 
+  /// The route types whose node has no `name`.
+  Iterable<Type> get unnamedRouteTypes => _registry.unnamedRouteTypes;
+
   /// The `name` of [route]'s node, `null` for a node without one; throws
   /// [ArgumentError] when no node shows [route]'s type.
   String? nameOf(TypedRoute<Object?> route) => nodeFor(route).name;

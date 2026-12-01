@@ -1,6 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:typed_router/src/observer/navigation_kind.dart';
+import 'package:typed_router/src/observer/router_observers.dart';
+import 'package:typed_router/src/observer/router_warning.dart';
 import 'package:typed_router/src/transaction/frame_phase.dart';
 import 'package:typed_router/src/transaction/navigation_controller.dart';
 
@@ -15,17 +18,18 @@ import 'package:typed_router/src/transaction/navigation_controller.dart';
 /// controller takes the first and fails the second.
 class BuildPhaseNavigation {
   /// Creates the hold over [_framePhase], which knows whether widgets
-  /// build, for navigations of [_controller].
-  BuildPhaseNavigation(this._framePhase, this._controller);
+  /// build, for navigations of [_controller]; [_observers] hear the warning.
+  BuildPhaseNavigation(this._framePhase, this._controller, this._observers);
 
   final FramePhase _framePhase;
   final NavigationController _controller;
+  final RouterObservers _observers;
 
   /// Runs [navigation] now, or after the frame while widgets build; a
   /// router disposed meanwhile drops it.
-  void run(void Function() navigation) {
+  void run(NavigationKind kind, void Function() navigation) {
     if (!_isHeld) return navigation();
-    _report();
+    _report(kind);
     _framePhase.afterFrame(() {
       if (!_controller.isDisposed) navigation();
     });
@@ -35,9 +39,12 @@ class BuildPhaseNavigation {
   /// the frame; the future completes with that result, or the error the
   /// navigation throws, either way. A router disposed meanwhile completes it
   /// with `null`, as it completes every push.
-  Future<T?> runAwaited<T>(Future<T?> Function() navigation) {
+  Future<T?> runAwaited<T>(
+    NavigationKind kind,
+    Future<T?> Function() navigation,
+  ) {
     if (!_isHeld) return navigation();
-    _report();
+    _report(kind);
     final result = Completer<T?>();
     _framePhase.afterFrame(
       () => result.complete(
@@ -50,8 +57,9 @@ class BuildPhaseNavigation {
   bool get _isHeld =>
       _framePhase.isBuilding && !_controller.isChangingWhileBuilding;
 
-  void _report() {
+  void _report(NavigationKind kind) {
     assert(() {
+      _observers.didWarn(NavigationDuringBuildWarning(kind));
       FlutterError.reportError(
         FlutterErrorDetails(
           exception: FlutterError(

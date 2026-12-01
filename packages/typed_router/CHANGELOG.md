@@ -65,6 +65,16 @@
   anew.
 - `replace` of a shell's only page keeps the shell, its navigator and its
   `State`, as go_router's `replace`; before, it built a new shell.
+- `TypedRouterObserver`, the router's counterpart of `NavigatorObserver`,
+  passed as `TypedRouter(routerObservers:)`: `didNavigate` hears every
+  change of `router.state` with `previous`, `next` and a `NavigationKind`
+  (the operation, `back` for a page closed past the router, tab switches,
+  re-checks), before the router's listeners; `didFail` hears a failed
+  navigation (`RedirectFailure`, `ExitFailure`), which still goes to
+  `FlutterError.reportError` too; `didWarn`, in debug builds only, hears a
+  navigation asked for while widgets build, a `RouteNode` without a name
+  and a field without value equality. The library prints nothing; the
+  "Observers and analytics" guide has a logging observer to copy.
 - `TypedRouter(navigatorKey:)`, as `GoRouter(navigatorKey:)`: the root
   navigator takes the app's own `GlobalKey`, so code outside the widget
   tree that reads `navigatorKey.currentContext` (services, dialogs, other

@@ -1,20 +1,47 @@
 import 'package:flutter/foundation.dart';
+import 'package:typed_router/src/observer/navigation_failure.dart';
+import 'package:typed_router/src/observer/navigation_kind.dart';
+import 'package:typed_router/src/observer/router_observers.dart';
+import 'package:typed_router/src/route/typed_route.dart';
+import 'package:typed_router/src/state/typed_router_state.dart';
 
-/// Reports what a node's `onExit` threw, or the error its `Future` completed
-/// with, naming the page that was asked.
+/// Reports what an `onExit` threw, naming its page, then tells the
+/// observers.
 class ExitFailureReport {
-  /// Creates the report.
-  const ExitFailureReport();
+  /// Creates the report that also tells [_observers].
+  const ExitFailureReport(this._observers);
 
-  /// Reports [error] with [stackTrace] through [FlutterError.reportError];
-  /// [page] names the page whose `onExit` failed.
-  void report(Object error, StackTrace stackTrace, String page) =>
-      FlutterError.reportError(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stackTrace,
-          library: 'typed_router',
-          context: ErrorDescription('while asking onExit of $page'),
+  final RouterObservers _observers;
+
+  /// Reports [error] with [stackTrace] of the `onExit` of [page] (the
+  /// node's description) through [FlutterError.reportError], then as an
+  /// [ExitFailure] of [route] on a navigation to [target] by [kind].
+  void report(
+    Object error,
+    StackTrace stackTrace, {
+    required String page,
+    required TypedRoute<Object?> route,
+    required TypedRouterState target,
+    required NavigationKind kind,
+  }) {
+    FlutterError.reportError(
+      FlutterErrorDetails(
+        exception: error,
+        stack: stackTrace,
+        library: 'typed_router',
+        context: ErrorDescription(
+          'while asking onExit of $page (${kind.name} to ${target.top})',
         ),
-      );
+      ),
+    );
+    _observers.didFail(
+      ExitFailure(
+        route: route,
+        error: error,
+        stackTrace: stackTrace,
+        target: target,
+        kind: kind,
+      ),
+    );
+  }
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:typed_router/src/exit/exit_questions.dart';
+import 'package:typed_router/src/observer/navigation_kind.dart';
 import 'package:typed_router/src/redirect/stack_recheck.dart';
 import 'package:typed_router/src/state/typed_router_state.dart';
 import 'package:typed_router/src/transaction/navigation_controller.dart';
@@ -31,7 +32,8 @@ class ConfirmedNavigation {
   _WaitingNavigation? _waiting;
 
   /// Runs [candidate] through [steps], asks the pages that would leave, and
-  /// commits; [afterwards] runs once the navigation committed, was refused,
+  /// commits, as a change by [kind]; [afterwards] runs once the navigation
+  /// committed, was refused,
   /// failed or was dropped. [commit] shows the settled state; by default the
   /// controller commits it, a pop keeps its result and commits it, or takes
   /// the page off through its navigator.
@@ -41,6 +43,7 @@ class ConfirmedNavigation {
   void navigate(
     TypedRouterState candidate, {
     List<NavigationStep> steps = const [],
+    required NavigationKind kind,
     void Function()? afterwards,
     void Function(TypedRouterState target)? commit,
   }) {
@@ -50,15 +53,15 @@ class ConfirmedNavigation {
       'after an await.',
     );
     final current = _controller.state;
-    final outcome = _controller.planned(candidate, steps: steps);
+    final outcome = _controller.planned(candidate, steps: steps, kind: kind);
     if (outcome is! TransactionPlanned) return afterwards?.call();
     final waiting = _WaitingNavigation(
       current,
       outcome.state,
       afterwards,
-      commit ?? _controller.commit,
+      commit ?? (target) => _controller.commit(target, kind: kind),
     );
-    switch (_questions.mayLeave(current, outcome.state)) {
+    switch (_questions.mayLeave(current, outcome.state, kind)) {
       case final bool mayLeave:
         // A commit notifies, and the listener drops an older waiting one.
         if (mayLeave) _commit(waiting);

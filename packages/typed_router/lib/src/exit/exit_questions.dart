@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:typed_router/src/exit/exit_failure_report.dart';
+import 'package:typed_router/src/observer/navigation_kind.dart';
+import 'package:typed_router/src/observer/router_observers.dart';
 import 'package:typed_router/src/state/entry_continuity.dart';
 import 'package:typed_router/src/state/navigation_entry.dart';
 import 'package:typed_router/src/state/typed_router_state.dart';
@@ -18,13 +20,14 @@ import 'package:typed_router/src/tree/route_tree.dart';
 class ExitQuestions {
   /// Creates the questions for pages of [_tree], asked with the context
   /// [_context] gives (the root navigator's; `null` while the router is not
-  /// shown, when nobody is asked).
-  ExitQuestions(this._tree, this._context);
+  /// shown, when nobody is asked); a hook that fails is told to [observers].
+  ExitQuestions(this._tree, this._context, RouterObservers observers)
+    : _failureReport = ExitFailureReport(observers);
 
   final RouteTree _tree;
   final BuildContext? Function() _context;
   final LeftEntries _leftEntries = const LeftEntries();
-  final ExitFailureReport _failureReport = const ExitFailureReport();
+  final ExitFailureReport _failureReport;
   // Keyed by the entry's continuity: an entry that only got its route anew
   // is still the page whose question is open.
   final Map<EntryContinuity, Future<bool>> _open = {};
@@ -35,14 +38,18 @@ class ExitQuestions {
 
   /// Whether every page that leaves the screen between [current] and
   /// [target] may go.
-  FutureOr<bool> mayLeave(TypedRouterState current, TypedRouterState target) {
+  FutureOr<bool> mayLeave(
+    TypedRouterState current,
+    TypedRouterState target,
+    NavigationKind kind,
+  ) {
     final context = _context();
     if (context == null) return true;
     final asking = _leftEntries
         .fromScreen(current, target)
         .where((entry) => _tree.nodeFor(entry.route).asksOnExit)
         .toList();
-    return _askFrom(0, asking, context, target);
+    return _askFrom(0, asking, context, target, kind);
   }
 
   /// Whether [entry], the only page of [state], may go as back leaves the
@@ -50,7 +57,7 @@ class ExitQuestions {
   FutureOr<bool> mayClose(NavigationEntry entry, TypedRouterState state) {
     final context = _context();
     if (context == null) return true;
-    return _answerOf(entry, context, state);
+    return _answerOf(entry, context, state, NavigationKind.back);
   }
 
   FutureOr<bool> _askFrom(
@@ -58,11 +65,12 @@ class ExitQuestions {
     List<NavigationEntry> asking,
     BuildContext context,
     TypedRouterState target,
+    NavigationKind kind,
   ) {
     if (index == asking.length) return true;
     FutureOr<bool> next(bool mayGo) =>
-        mayGo ? _askFrom(index + 1, asking, context, target) : false;
-    return switch (_answerOf(asking[index], context, target)) {
+        mayGo ? _askFrom(index + 1, asking, context, target, kind) : false;
+    return switch (_answerOf(asking[index], context, target, kind)) {
       final bool mayGo => next(mayGo),
       final Future<bool> later => later.then(next),
     };
@@ -72,17 +80,29 @@ class ExitQuestions {
     NavigationEntry entry,
     BuildContext context,
     TypedRouterState target,
+    NavigationKind kind,
   ) {
     if (_open[entry.continuity] case final open?) return open;
     final node = _tree.nodeFor(entry.route);
+    void reportFailure(Object error, StackTrace stackTrace) =>
+        _failureReport.report(
+          error,
+          stackTrace,
+          page: node.describe(entry.route),
+          route: entry.route,
+          target: target,
+          kind: kind,
+        );
     final FutureOr<bool> answer;
     _isAsking = true;
     try {
       answer = node.exitAnswerFor(context, entry.route, target);
     } catch (error, stackTrace) {
-      // The one place besides the controller's steps that catches whatever
-      // the app's code throws: reported, and taken as a refusal.
-      _failureReport.report(error, stackTrace, node.describe(entry.route));
+      // The one place besides the navigation steps that catches whatever the
+      // app's code throws: reported once nothing is asked any more (an
+      // observer may navigate then), and taken as a refusal.
+      _isAsking = false;
+      reportFailure(error, stackTrace);
       return false;
     } finally {
       _isAsking = false;
@@ -91,7 +111,7 @@ class ExitQuestions {
     final later = answer.then(
       (mayGo) => mayGo,
       onError: (Object error, StackTrace stackTrace) {
-        _failureReport.report(error, stackTrace, node.describe(entry.route));
+        reportFailure(error, stackTrace);
         return false;
       },
     );

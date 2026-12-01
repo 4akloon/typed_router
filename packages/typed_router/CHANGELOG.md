@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.10.0 - 2026-12-01
 
 - **Breaking:** `PageFactory.createPage<T>` builds a `Page<T>` for the
   result type of the route: a route opened by `push` (and `replace`,

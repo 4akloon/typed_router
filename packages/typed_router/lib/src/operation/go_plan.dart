@@ -1,6 +1,7 @@
 import 'package:typed_router/src/operation/entry_chain.dart';
 import 'package:typed_router/src/route/typed_route.dart';
 import 'package:typed_router/src/state/navigation_entry.dart';
+import 'package:typed_router/src/state/shell_level.dart';
 import 'package:typed_router/src/state/typed_router_state.dart';
 import 'package:typed_router/src/tree/route_tree.dart';
 
@@ -57,25 +58,30 @@ class GoPlan {
 
   /// The stack [chain] is compared with: the active path, or the entries
   /// below a tabs instance followed by one of its kept branch stacks, the
-  /// one sharing the longest prefix with [chain].
+  /// one sharing the longest prefix with [chain]. Tabs inside a kept stack
+  /// count too, through the stack that holds them.
   List<NavigationEntry> _closestBase(
     TypedRouterState current,
     List<TypedRoute<Object?>> chain,
   ) {
     var closest = current.entries;
     var closestLength = _commonPrefix(closest, chain);
-    final shownTabs = {
-      for (final entry in current.entries)
-        for (final branch in entry.branches) branch.tabs,
-    };
-    for (final tabs in shownTabs) {
-      final firstIn = current.entries.indexWhere(
-        (entry) => entry.standsIn(tabs),
-      );
-      for (final stack in current.inactiveBranches.stacksOf(tabs)) {
-        final base = [...current.entries.take(firstIn), ...stack];
-        final length = _commonPrefix(base, chain);
-        if (length > closestLength) (closest, closestLength) = (base, length);
+    final visited = <TabsEntry>{};
+    final paths = [current.entries];
+    while (paths.isNotEmpty) {
+      final path = paths.removeLast();
+      for (final tabs in {
+        for (final entry in path)
+          for (final branch in entry.branches) branch.tabs,
+      }) {
+        if (!visited.add(tabs)) continue;
+        final firstIn = path.indexWhere((entry) => entry.standsIn(tabs));
+        for (final stack in current.inactiveBranches.stacksOf(tabs)) {
+          final base = [...path.take(firstIn), ...stack];
+          final length = _commonPrefix(base, chain);
+          if (length > closestLength) (closest, closestLength) = (base, length);
+          paths.add(base);
+        }
       }
     }
     return closest;

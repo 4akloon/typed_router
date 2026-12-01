@@ -65,4 +65,29 @@ void main() {
     expect(room.isCompleted, isFalse);
     expect(find.text('Room 7'), findsOneWidget);
   });
+
+  testWidgets('go into a kept branch of inner tabs hidden in a kept branch of '
+      'the outer tabs keeps every stack and screen', (tester) async {
+    final log = ScreenLog();
+    final router = TypedRouter(
+      routes: nestedTabsRoutes(log),
+      initialRoute: rooms,
+      pageFactory: const TestPageFactory(),
+    );
+    addTearDown(router.dispose);
+    await pumpWidgetsRouter(tester, router);
+    await settled(tester, () => router.go(ann));
+    await settled(tester, () => shellWith(tester, RoomsBranch).goBranchAt(0));
+    await settled(tester, () => shellWith(tester, OuterAccount).goBranchAt(1));
+    log.created.clear();
+
+    await settled(tester, () => router.go(ann));
+
+    expect(router.state.routes, const [friends, ann]);
+    expect(find.text('Friend ann'), findsOneWidget);
+    expect(log.created, isEmpty);
+    await settled(tester, () => shellWith(tester, RoomsBranch).goBranchAt(0));
+    expect(router.state.routes, const [rooms]);
+    expect(log.created, isEmpty);
+  });
 }

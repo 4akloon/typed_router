@@ -45,6 +45,24 @@ class EntryChain {
     pendingResult: pendingResult,
   );
 
+  /// A new entry for [route] in place of an entry inside [replaced], above an
+  /// entry inside [below]: as [entryPushedAbove], keeping the shells and tabs
+  /// of [replaced] the route stands in; [pendingResult] when a push awaits it.
+  NavigationEntry entryReplacing(
+    List<ShellLevel> below,
+    List<ShellLevel> replaced,
+    TypedRoute<Object?> route, {
+    PendingResult<Object?>? pendingResult,
+  }) => NavigationEntry(
+    route,
+    levels: _shellPath.levelsReplacing(
+      route,
+      below: below,
+      replaced: replaced,
+    ),
+    pendingResult: pendingResult,
+  );
+
   /// A new entry for [route] right above an entry inside [below];
   /// [pendingResult] when a push awaits it.
   NavigationEntry entryAbove(

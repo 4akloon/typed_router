@@ -1,9 +1,13 @@
+import 'package:typed_router/src/operation/branch_showing.dart';
 import 'package:typed_router/src/operation/branch_switch.dart';
 import 'package:typed_router/src/operation/entry_chain.dart';
 import 'package:typed_router/src/operation/go_plan.dart';
 import 'package:typed_router/src/operation/in_place_update.dart';
+import 'package:typed_router/src/operation/shell_path.dart';
 import 'package:typed_router/src/operation/stack_trim.dart';
+import 'package:typed_router/src/operation/tabs_location.dart';
 import 'package:typed_router/src/operation/top_replacement.dart';
+import 'package:typed_router/src/page/route_pages.dart';
 import 'package:typed_router/src/result/pending_result.dart';
 import 'package:typed_router/src/route/typed_route.dart';
 import 'package:typed_router/src/state/navigation_entry.dart';
@@ -23,22 +27,41 @@ typedef RoutePredicate = bool Function(TypedRoute<Object?> route);
 class NavigationPlanner {
   /// Creates a planner over the routes of [_tree] that makes entries with
   /// [_entryChain], plans `go` with [_goPlan] and switches branches with
-  /// [_branchSwitch].
+  /// [branchSwitch].
   NavigationPlanner(
     this._tree,
     this._entryChain,
     this._goPlan,
-    this._branchSwitch,
+    BranchSwitch branchSwitch,
     InPlaceUpdate inPlaceUpdate,
   ) : _stackTrim = StackTrim(_entryChain),
-      _topReplacement = TopReplacement(_entryChain, _goPlan, inPlaceUpdate);
+      _topReplacement = TopReplacement(_entryChain, _goPlan, inPlaceUpdate),
+      _branchShowing = BranchShowing(
+        branchSwitch,
+        const TabsLocation(),
+        _goPlan,
+      );
+
+  /// Creates the planner over the routes of [tree], with its collaborators;
+  /// [routePages] tell whether a page can show another route in place.
+  factory NavigationPlanner.over(RouteTree tree, RoutePages routePages) {
+    final entryChain = EntryChain(ShellPath(tree));
+    final goPlan = GoPlan(tree, entryChain);
+    return NavigationPlanner(
+      tree,
+      entryChain,
+      goPlan,
+      BranchSwitch(tree, entryChain, goPlan),
+      InPlaceUpdate(routePages),
+    );
+  }
 
   final RouteTree _tree;
   final EntryChain _entryChain;
   final GoPlan _goPlan;
   final TopReplacement _topReplacement;
   final StackTrim _stackTrim;
-  final BranchSwitch _branchSwitch;
+  final BranchShowing _branchShowing;
 
   /// The chain of [route] from the tree, as the first state of a router.
   TypedRouterState startingAt(TypedRoute<Object?> route) =>
@@ -104,26 +127,20 @@ class NavigationPlanner {
   );
 
   /// [current] showing [branchType] of [tabs]: the active branch as it
-  /// is, or another one's kept stack or initial chain; [current] itself
-  /// when the tabs are not on the active path.
+  /// is, or another one's kept stack or initial chain; tabs not on the
+  /// active path come onto it first (see [BranchShowing]).
   TypedRouterState branchShown(
     TypedRouterState current,
     TabsEntry tabs,
     Type branchType,
-  ) => switch (_branchSwitch.shown(current, tabs, branchType)) {
-    final next? => current.showing(next),
-    null => current,
-  };
+  ) => _branchShowing.shown(current, tabs, branchType);
 
   /// [current] showing [branchType] of [tabs] from its initial route.
   TypedRouterState branchReset(
     TypedRouterState current,
     TabsEntry tabs,
     Type branchType,
-  ) => switch (_branchSwitch.reset(current, tabs, branchType)) {
-    final next? => current.showing(next),
-    null => current,
-  };
+  ) => _branchShowing.reset(current, tabs, branchType);
 
   List<NavigationEntry> _belowTop(TypedRouterState current) =>
       current.entries.take(current.entries.length - 1).toList();

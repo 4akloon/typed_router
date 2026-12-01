@@ -31,16 +31,18 @@ class ConfirmedNavigation {
   _WaitingNavigation? _waiting;
 
   /// Runs [candidate] through [steps], asks the pages that would leave, and
-  /// commits; [beforeCommit] runs right before the commit, [afterwards] once
-  /// the navigation committed, was refused, failed or was dropped.
+  /// commits; [afterwards] runs once the navigation committed, was refused,
+  /// failed or was dropped. [commit] shows the settled state; by default the
+  /// controller commits it, a pop keeps its result and commits it, or takes
+  /// the page off through its navigator.
   ///
   /// In debug, navigating from inside an `onExit` call fails with an
   /// [AssertionError].
   void navigate(
     TypedRouterState candidate, {
     List<NavigationStep> steps = const [],
-    void Function()? beforeCommit,
     void Function()? afterwards,
+    void Function(TypedRouterState target)? commit,
   }) {
     assert(
       !_questions.isAsking,
@@ -53,8 +55,8 @@ class ConfirmedNavigation {
     final waiting = _WaitingNavigation(
       current,
       outcome.state,
-      beforeCommit,
       afterwards,
+      commit ?? _controller.commit,
     );
     switch (_questions.mayLeave(current, outcome.state)) {
       case final bool mayLeave:
@@ -82,8 +84,7 @@ class ConfirmedNavigation {
   // waits: a re-check it starts commits through the controller and wins.
   void _commit(_WaitingNavigation waiting) {
     if (!identical(_controller.state, waiting.from)) return;
-    waiting.beforeCommit?.call();
-    _controller.commit(waiting.target);
+    waiting.commit(waiting.target);
   }
 
   // The redirects ran when the navigation was asked for; the session may have
@@ -106,12 +107,12 @@ class _WaitingNavigation {
   _WaitingNavigation(
     this.from,
     this.target,
-    this.beforeCommit,
     this.afterwards,
+    this.commit,
   );
 
   final TypedRouterState from;
   final TypedRouterState target;
-  final void Function()? beforeCommit;
   final void Function()? afterwards;
+  final void Function(TypedRouterState target) commit;
 }

@@ -53,7 +53,7 @@ Widget _editNoteScreen(BuildContext context, EditNoteRoute route) =>
     const Text('Edit note');
 
 /// A page that needs nothing but widgets.dart.
-class TestPage extends Page<Object?> {
+class TestPage<T> extends Page<T> {
   const TestPage({required this.child, super.key, super.name});
 
   final Widget child;
@@ -61,18 +61,18 @@ class TestPage extends Page<Object?> {
   /// A page-based route: it shows the child of the page it currently has,
   /// as MaterialPage does, so a page updated in place shows its new child.
   @override
-  Route<Object?> createRoute(BuildContext context) => PageRouteBuilder<Object?>(
+  Route<T> createRoute(BuildContext context) => PageRouteBuilder<T>(
     settings: this,
     pageBuilder: (context, animation, secondaryAnimation) =>
         switch (ModalRoute.of(context)?.settings) {
-          final TestPage page => page.child,
+          final TestPage<Object?> page => page.child,
           _ => child,
         },
   );
 }
 
 /// The kind of page [SheetPageFactory] creates.
-class SheetPage extends TestPage {
+class SheetPage<T> extends TestPage<T> {
   const SheetPage({required super.child, super.key, super.name});
 }
 
@@ -81,8 +81,8 @@ class TestPageFactory implements PageFactory {
   const TestPageFactory();
 
   @override
-  Page<Object?> createPage(PageRequest request) =>
-      TestPage(key: request.key, name: request.name, child: request.child);
+  Page<T> createPage<T>(PageRequest request) =>
+      TestPage<T>(key: request.key, name: request.name, child: request.child);
 }
 
 /// A node's own factory: [SheetPage]s.
@@ -90,8 +90,8 @@ class SheetPageFactory implements PageFactory {
   const SheetPageFactory();
 
   @override
-  Page<Object?> createPage(PageRequest request) =>
-      SheetPage(key: request.key, name: request.name, child: request.child);
+  Page<T> createPage<T>(PageRequest request) =>
+      SheetPage<T>(key: request.key, name: request.name, child: request.child);
 }
 
 /// A factory that forgets to pass the request key.
@@ -99,8 +99,8 @@ class KeylessPageFactory implements PageFactory {
   const KeylessPageFactory();
 
   @override
-  Page<Object?> createPage(PageRequest request) =>
-      TestPage(child: request.child);
+  Page<T> createPage<T>(PageRequest request) =>
+      TestPage<T>(child: request.child);
 }
 
 /// A router over [appRoutes], disposed when the test ends.
@@ -127,3 +127,10 @@ Future<void> pumpWidgetsRouter(WidgetTester tester, TypedRouter router) =>
 Object? pageShowing(WidgetTester tester, String text) => ModalRoute.of(
   tester.element(find.text(text, skipOffstage: false)),
 )?.settings;
+
+/// Whether the route of the page showing [text] is its navigator's top one.
+bool isCurrent(WidgetTester tester, String text) =>
+    ModalRoute.of(
+      tester.element(find.text(text, skipOffstage: false)),
+    )?.isCurrent ??
+    false;

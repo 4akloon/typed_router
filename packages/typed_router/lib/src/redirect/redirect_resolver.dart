@@ -23,26 +23,34 @@ class RedirectResolver {
   final RouteTree _tree;
   final RouterRedirect? _routerRedirect;
 
-  /// The route [target] is redirected to, or `null`. A redirect returning
-  /// the target's top route lets it through, like `null`.
+  /// The route [target] is redirected to, or `null`. A redirect that
+  /// returns the route it checked, or the target's top route, lets it
+  /// through, like `null`: a node's redirect its own route, at any depth;
+  /// the router's, a shell's or tabs' redirect, which check no route of
+  /// their own, the target's top route.
   TypedRoute<Object?>? redirectOf(
     BuildContext context,
     TypedRouterState target,
     RedirectCheck check,
   ) {
-    for (final redirected in _redirects(context, target, check)) {
-      if (redirected != null && redirected != target.top) return redirected;
+    for (final (:redirected, :checked) in _redirects(context, target, check)) {
+      if (redirected != null &&
+          redirected != checked &&
+          redirected != target.top) {
+        return redirected;
+      }
     }
     return null;
   }
 
-  Iterable<TypedRoute<Object?>?> _redirects(
+  Iterable<({TypedRoute<Object?>? redirected, TypedRoute<Object?> checked})>
+  _redirects(
     BuildContext context,
     TypedRouterState target,
     RedirectCheck check,
   ) sync* {
     if (_routerRedirect case final routerRedirect?) {
-      yield routerRedirect(context, target);
+      yield (redirected: routerRedirect(context, target), checked: target.top);
     }
     for (final checked in check.routesToCheck(target)) {
       final enteredLevels = <Nesting>{};
@@ -51,10 +59,16 @@ class RedirectResolver {
         // route inside it.
         for (final level in _tree.guardingNestingsOf(route)) {
           if (enteredLevels.add(level)) {
-            yield level.redirectFor(context, target);
+            yield (
+              redirected: level.redirectFor(context, target),
+              checked: target.top,
+            );
           }
         }
-        yield _tree.nodeFor(route).redirectFor(context, route, target);
+        yield (
+          redirected: _tree.nodeFor(route).redirectFor(context, route, target),
+          checked: route,
+        );
       }
     }
   }

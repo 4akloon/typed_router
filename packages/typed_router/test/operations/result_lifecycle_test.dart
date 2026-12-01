@@ -42,8 +42,8 @@ void main() {
     expect(note.completions, [null]);
   });
 
-  testWidgets('operations after dispose throw and during build fail in '
-      'debug', (tester) async {
+  testWidgets('operations after dispose throw, and a router not shown '
+      'navigates at once while other widgets build', (tester) async {
     final disposed = undisposedRouter()..dispose();
     expect(() => disposed.go(room7), throwsStateError);
     expect(() => disposed.push(room7), throwsStateError);
@@ -58,7 +58,8 @@ void main() {
       ),
     );
 
-    expect(tester.takeException(), isA<AssertionError>());
-    expect(router.state.routes, const [rooms]);
+    // Nothing of the router builds: the same at once in debug and release.
+    expect(tester.takeException(), isNull);
+    expect(router.state.routes, const [rooms, room7]);
   });
 }

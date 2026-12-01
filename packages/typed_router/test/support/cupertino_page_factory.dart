@@ -10,7 +10,7 @@ class CupertinoPageFactory implements PageFactory {
   final bool fullscreenDialog;
 
   @override
-  Page<Object?> createPage(PageRequest request) => CupertinoPage<Object?>(
+  Page<T> createPage<T>(PageRequest request) => CupertinoPage<T>(
     key: request.key,
     name: request.name,
     fullscreenDialog: fullscreenDialog,

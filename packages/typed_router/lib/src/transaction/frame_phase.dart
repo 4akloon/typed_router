@@ -1,16 +1,16 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 
 /// Tells whether the framework is building widgets right now.
 ///
-/// Navigating while widgets build is an error, as in the native
-/// `Navigator`. The router asks this only inside debug assertions, when a
-/// navigation is requested, so a router can exist and navigate before the
-/// binding (in `main`, before `runApp`).
+/// A navigation the app asks for while widgets build waits for the end of
+/// the frame (`BuildPhaseNavigation`). A router can exist and navigate
+/// before the binding (in `main`, before `runApp`): nothing builds then.
 abstract interface class FramePhase {
-  /// The phase reported by [SchedulerBinding]; not building while there is
-  /// no binding yet.
-  const factory FramePhase.scheduler() = _SchedulerFramePhase;
+  /// The phase reported by [SchedulerBinding] once [hasBinding] says the
+  /// binding exists (the router is shown); not building before. Answers in
+  /// release builds too.
+  factory FramePhase.scheduler({required bool Function() hasBinding}) =
+      _SchedulerFramePhase;
 
   /// Whether the current frame is in its build phase.
   bool get isBuilding;
@@ -20,13 +20,15 @@ abstract interface class FramePhase {
 }
 
 class _SchedulerFramePhase implements FramePhase {
-  const _SchedulerFramePhase();
+  _SchedulerFramePhase({required this._hasBinding});
 
-  /// [BindingBase.debugBindingType] answers only in debug builds, which is
-  /// where this is asked: inside an `assert`.
+  final bool Function() _hasBinding;
+
+  // Asking SchedulerBinding.instance before the binding exists fails, and
+  // nothing tells so in release but the router being shown.
   @override
   bool get isBuilding =>
-      BindingBase.debugBindingType() != null &&
+      _hasBinding() &&
       SchedulerBinding.instance.schedulerPhase ==
           SchedulerPhase.persistentCallbacks;
 

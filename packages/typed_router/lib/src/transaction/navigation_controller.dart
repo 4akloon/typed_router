@@ -15,18 +15,18 @@ import 'package:typed_router/src/transaction/transaction_outcome.dart';
 /// commits them synchronously and notifies listeners only when the state
 /// really changed. Delegates the steps to a [NavigationTransaction].
 class NavigationController extends ChangeNotifier {
-  /// Creates a controller at [initialState], without a notification.
+  /// Creates a controller at [initialState], without a notification;
+  /// [framePhase] tells when the frame that changed it while building ends.
   NavigationController({
     required TypedRouterState initialState,
-    this._framePhase = const FramePhase.scheduler(),
+    required FramePhase framePhase,
     this._entryLifecycle = const EntryLifecycle.ignoring(),
   }) : _state = initialState,
-       _afterFrame = NotificationAfterFrame(_framePhase);
+       _afterFrame = NotificationAfterFrame(framePhase);
 
   final NavigationTransaction _transaction = NavigationTransaction();
   final LeftEntries _leftEntries = const LeftEntries();
   final StepFailureReport _stepFailureReport = const StepFailureReport();
-  final FramePhase _framePhase;
   final NotificationAfterFrame _afterFrame;
   final EntryLifecycle _entryLifecycle;
   TypedRouterState _state;
@@ -43,9 +43,9 @@ class NavigationController extends ChangeNotifier {
   /// the result before returning.
   ///
   /// A step that throws is reported through [FlutterError.reportError];
-  /// the state stays as it was. In debug, navigating from inside a step or
-  /// while widgets build (outside [changeWhileBuilding]) fails with an
-  /// [AssertionError].
+  /// the state stays as it was. In debug, navigating from inside a step
+  /// fails with an [AssertionError]. A navigation the app asks for while
+  /// widgets build is held before it comes here (`BuildPhaseNavigation`).
   TransactionOutcome navigate(
     TypedRouterState candidate, {
     List<NavigationStep> steps = const [],
@@ -65,11 +65,6 @@ class NavigationController extends ChangeNotifier {
       !_transaction.isRunning,
       'A navigation step navigated. Return the target state from the step '
       'instead of calling the router.',
-    );
-    assert(
-      _isChangingWhileBuilding || !_framePhase.isBuilding,
-      'Navigation was requested while widgets build. Navigate from a '
-      'callback, or schedule it with addPostFrameCallback.',
     );
     try {
       return TransactionPlanned(_transaction.run(_state, candidate, steps));
@@ -94,6 +89,9 @@ class NavigationController extends ChangeNotifier {
     _checkUsable();
     return _commit(next);
   }
+
+  /// Whether [changeWhileBuilding] runs its changes now.
+  bool get isChangingWhileBuilding => _isChangingWhileBuilding;
 
   /// Runs [changes], which navigate while widgets build: the router checking
   /// its stack as it is shown. Listeners (the `Router` above among them, which

@@ -25,6 +25,14 @@ class InactiveBranches {
   Iterable<List<NavigationEntry>> stacksOf(TabsEntry tabs) =>
       _stacks[tabs]?.values ?? const [];
 
+  /// Every kept stack, with the tabs and the branch it belongs to.
+  Iterable<({TabsEntry tabs, Type branch, List<NavigationEntry> stack})>
+  get stacks => [
+    for (final MapEntry(key: tabs, value: branches) in _stacks.entries)
+      for (final MapEntry(key: branch, value: stack) in branches.entries)
+        (tabs: tabs, branch: branch, stack: stack),
+  ];
+
   /// Every entry of every kept stack.
   Iterable<NavigationEntry> get entries => [
     for (final branches in _stacks.values)

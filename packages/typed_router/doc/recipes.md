@@ -259,8 +259,8 @@ ShellNode<NoParentRoute>(
 
 ## Show a dialog right after a navigation
 
-The navigator shows a navigation in the next frame. Take the navigator
-first and wait for it:
+The navigator shows `go`, `push` and the like in the next frame (`pop`
+takes the page off at once). Take the navigator first and wait for it:
 
 ```dart
 final navigator = Navigator.of(context);

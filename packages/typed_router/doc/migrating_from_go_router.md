@@ -196,8 +196,8 @@ redirect: (context, target) => switch (target.top) {
 ```
 
 As in go_router, redirects run on `go`, `push` and the other forward
-navigations, not on `pop` or platform back, and again on
-`refreshListenable`. Redirects are synchronous functions: load what they
+navigations and again on `refreshListenable`; unlike go_router, not on
+`pop` (see [Redirects](https://github.com/4akloon/typed_router/blob/main/packages/typed_router/doc/redirects.md#when-redirects-run)). Redirects are synchronous functions: load what they
 read (the session) before the router is shown.
 
 ### 6. Shells and tabs

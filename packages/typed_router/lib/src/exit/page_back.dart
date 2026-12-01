@@ -5,7 +5,8 @@ abstract interface class PageBack {
   /// Whether the page is the router's only page, so back leaves the app.
   bool get isOnlyPage;
 
-  /// Pops the page with [result] through the router, which asks `onExit`.
+  /// Pops the page with [result] through the router's operations, which ask
+  /// `onExit`.
   void pop(Object? result);
 
   /// Asks `onExit` and closes the app on `true`, as go_router's `popRoute`.

@@ -13,7 +13,7 @@ class PageRequest {
   /// `PageFactory`:
   ///
   /// ```dart
-  /// final page = const FadePageFactory().createPage(
+  /// final page = const FadePageFactory().createPage<Object?>(
   ///   const PageRequest(key: ValueKey('rooms'), child: Text('Rooms')),
   /// );
   /// expect(page.key, const ValueKey('rooms'));

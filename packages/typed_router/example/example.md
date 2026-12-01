@@ -29,7 +29,7 @@ class MaterialPageFactory implements PageFactory {
   const MaterialPageFactory();
 
   @override
-  Page<Object?> createPage(PageRequest request) => MaterialPage<Object?>(
+  Page<T> createPage<T>(PageRequest request) => MaterialPage<T>(
     key: request.key,
     name: request.name,
     child: request.child,

@@ -16,9 +16,9 @@ class _NamedSheetFactory implements PageFactory {
   const _NamedSheetFactory();
 
   @override
-  Page<Object?> createPage(PageRequest request) => request.name == 'sheet'
-      ? SheetPage(key: request.key, name: request.name, child: request.child)
-      : TestPage(key: request.key, name: request.name, child: request.child);
+  Page<T> createPage<T>(PageRequest request) => request.name == 'sheet'
+      ? SheetPage<T>(key: request.key, name: request.name, child: request.child)
+      : TestPage<T>(key: request.key, name: request.name, child: request.child);
 }
 
 void main() {

@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:typed_router/src/exit/back_pop.dart';
 import 'package:typed_router/src/exit/exit_back_gate.dart';
 import 'package:typed_router/src/exit/last_page_exit.dart';
 import 'package:typed_router/src/page/on_screen_gate.dart';
@@ -19,16 +20,19 @@ import 'package:typed_router/src/tree/tree_node.dart';
 class RoutePages {
   /// Creates pages for routes of `tree`, with `pageFactory` for nodes that
   /// have no factory of their own.
-  /// [lastPageExit] asks before back leaves the app from the only page.
+  /// [lastPageExit] asks before back leaves the app from the only page,
+  /// [backPop] pops a page whose node has `onExit` on back.
   RoutePages({
     required this._tree,
     required this._pageFactory,
     required this._lastPageExit,
+    required this._backPop,
   });
 
   final RouteTree _tree;
   final PageFactory _pageFactory;
   final LastPageExit _lastPageExit;
+  final BackPop _backPop;
 
   /// The page of [entry].
   Page<Object?> pageFor(NavigationEntry entry) {
@@ -49,8 +53,10 @@ class RoutePages {
         ),
       ),
     );
-    return created(
-      node.pageFactoryOr(_pageFactory),
+    final factory = node.pageFactoryOr(_pageFactory);
+    return _checked(
+      entry.pageFrom(factory, request),
+      factory,
       request,
       node.describe(route),
     );
@@ -62,7 +68,12 @@ class RoutePages {
     NavigationEntry entry,
     Widget screen,
   ) => node.asksOnExit
-      ? ExitBackGate(entry: entry, lastPageExit: _lastPageExit, child: screen)
+      ? ExitBackGate(
+          entry: entry,
+          lastPageExit: _lastPageExit,
+          backPop: _backPop,
+          child: screen,
+        )
       : screen;
 
   /// The page [factory] creates for [request], which shows [description];
@@ -71,8 +82,19 @@ class RoutePages {
     PageFactory factory,
     PageRequest request,
     String description,
+  ) => _checked(
+    factory.createPage<Object?>(request),
+    factory,
+    request,
+    description,
+  );
+
+  Page<Object?> _checked(
+    Page<Object?> page,
+    PageFactory factory,
+    PageRequest request,
+    String description,
   ) {
-    final page = factory.createPage(request);
     if (page.key != request.key) {
       throw StateError(
         '${factory.runtimeType} created a page for $description without '

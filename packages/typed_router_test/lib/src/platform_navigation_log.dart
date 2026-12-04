@@ -17,8 +17,6 @@ import 'package:flutter_test/flutter_test.dart';
 ///
 /// expect(platform.closedApp, isTrue);
 /// ```
-///
-/// Experimental until 1.0: it may change without a major version.
 class PlatformNavigationLog {
   /// Starts recording; stops when the test ends.
   PlatformNavigationLog(WidgetTester tester) {

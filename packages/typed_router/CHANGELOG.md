@@ -17,6 +17,7 @@
 - A builder of a split gets typed columns (`SplitColumn`: `RouteColumn`,
   `PlaceholderColumn`) and sizes them by their routes, e.g. with a marker
   interface of the app's own.
+- The README and the API docs no longer mark the package as experimental.
 
 ## 0.10.0 - 2026-12-01
 

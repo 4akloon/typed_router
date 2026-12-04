@@ -67,7 +67,7 @@ Analyze and every member's tests are clean before a commit.
   app callback errors go through `FlutterError.reportError`.
 - **Design-system neutral core**: `flutter/widgets.dart` only; Material
   and Cupertino come in through `PageFactory` recipes in the README.
-- **Dartdoc on every public member**; "Experimental until 1.0" instead of
-  `@experimental`.
+- **Dartdoc on every public member**; no `@experimental` and no
+  "experimental" markers in dartdoc or READMEs.
 - **Files under ~150 lines**; one public type per file, named after it.
 - Conventional commits; a CHANGELOG entry for every user-visible change.

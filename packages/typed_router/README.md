@@ -2,7 +2,6 @@
 
 ![Flutter](https://img.shields.io/badge/Flutter-%3E%3D3.44-02569B?logo=flutter&logoColor=white)
 ![Dependencies](https://img.shields.io/badge/depends_on-flutter%2Fwidgets-informational)
-![Status](https://img.shields.io/badge/status-experimental-orange)
 ![License](https://img.shields.io/badge/license-MIT-brightgreen)
 
 **Statically typed, tree-based navigation for Flutter on Navigator 2.0.**
@@ -62,8 +61,8 @@ TypedRouter.of(context).go(const RoomRoute(7)); // RoomsRoute() > RoomRoute(7)
   `pushAndRemoveUntil`) doing the same things.
 - **Design-system neutral:** depends on `flutter/widgets.dart` only.
 
-> **Status: experimental.** The API may change before 1.0. The router does
-> not read or report URLs yet: the app turns its links into routes.
+> The router does not read or report URLs yet: the app turns its links
+> into routes.
 
 ## Contents
 

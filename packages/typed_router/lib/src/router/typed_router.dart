@@ -315,8 +315,6 @@ class TypedRouter implements RouterConfig<Object>, Listenable {
   ///   const SignInRoute(returnTo: AccountRoute()),
   /// );
   /// ```
-  ///
-  /// Experimental until 1.0: it may change without a major version.
   @visibleForTesting
   TypedRouterState stateAfterGo(TypedRoute<Object?> route) =>
       _operations.plannedGo(route);

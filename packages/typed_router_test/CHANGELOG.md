@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The README and the API docs no longer mark the package as experimental.
+
 ## 0.8.0 - 2026-11-23
 
 First release, the widget test utilities of `typed_router`.

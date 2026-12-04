@@ -3,7 +3,7 @@ import 'package:typed_router/src/observer/navigation_kind.dart';
 import 'package:typed_router/src/state/typed_router_state.dart';
 
 /// One change of the router's state, from [previous] to [next] by [kind]:
-/// what a `TypedRouterObserver` hears. Experimental until 1.0.
+/// what a `TypedRouterObserver` hears.
 ///
 /// ```dart
 /// @override

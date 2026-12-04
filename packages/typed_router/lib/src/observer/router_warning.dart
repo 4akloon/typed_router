@@ -7,8 +7,7 @@ import 'package:typed_router/src/route/typed_route.dart';
 // ignore_for_file: avoid_type_to_string
 
 /// Something in the route tree or a route that looks wrong, heard by
-/// `TypedRouterObserver.didWarn` in debug builds only. Experimental until
-/// 1.0: a new kind of warning may be added.
+/// `TypedRouterObserver.didWarn` in debug builds only.
 ///
 /// {@category observers}
 @immutable

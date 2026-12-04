@@ -23,8 +23,6 @@ import 'package:typed_router_test/src/back_gesture_channel.dart';
 /// expect(find.text('Rooms'), findsOneWidget); // the page below shows
 /// await gesture.cancel();
 /// ```
-///
-/// Experimental until 1.0: it may change without a major version.
 class PredictiveBackGesture {
   /// Wraps a gesture [_channel] has already started.
   @internal

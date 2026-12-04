@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The README and the API docs no longer mark the package as experimental.
+
 ## 0.10.0 - 2026-12-01
 
 - **Breaking:** `PageFactory.createPage<T>` builds a `Page<T>` for the

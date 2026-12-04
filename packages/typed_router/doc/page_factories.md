@@ -8,6 +8,11 @@ The library ships no factory, so the core imports no design system and
 works the same with Material, Cupertino or your own. A factory is a few
 lines: copy the recipe for your design system into the app.
 
+`createPage<T>` gets the result type of the route: a route opened by
+`push` gets its own, so the page's route refuses a popped result of
+another type, as after `Navigator.push<T>`; a route opened by `go`, and a
+shell's or tabs' page, get `Object?`. Pass `T` on to the page.
+
 ## Material
 
 ```dart
@@ -20,7 +25,7 @@ class MaterialPageFactory implements PageFactory {
   final bool fullscreenDialog;
 
   @override
-  Page<Object?> createPage(PageRequest request) => MaterialPage<Object?>(
+  Page<T> createPage<T>(PageRequest request) => MaterialPage<T>(
     key: request.key,
     name: request.name,
     fullscreenDialog: fullscreenDialog,
@@ -41,7 +46,7 @@ class CupertinoPageFactory implements PageFactory {
   final bool fullscreenDialog;
 
   @override
-  Page<Object?> createPage(PageRequest request) => CupertinoPage<Object?>(
+  Page<T> createPage<T>(PageRequest request) => CupertinoPage<T>(
     key: request.key,
     name: request.name,
     fullscreenDialog: fullscreenDialog,
@@ -90,24 +95,24 @@ class FadePageFactory implements PageFactory {
   const FadePageFactory();
 
   @override
-  Page<Object?> createPage(PageRequest request) =>
-      FadePage(key: request.key, name: request.name, child: request.child);
+  Page<T> createPage<T>(PageRequest request) =>
+      FadePage<T>(key: request.key, name: request.name, child: request.child);
 }
 
-class FadePage extends Page<Object?> {
+class FadePage<T> extends Page<T> {
   const FadePage({required this.child, super.key, super.name});
 
   final Widget child;
 
   @override
-  Route<Object?> createRoute(BuildContext context) => _FadeRoute(this);
+  Route<T> createRoute(BuildContext context) => _FadeRoute<T>(this);
 }
 
-class _FadeRoute extends PageRoute<Object?> {
-  _FadeRoute(FadePage page) : super(settings: page);
+class _FadeRoute<T> extends PageRoute<T> {
+  _FadeRoute(FadePage<T> page) : super(settings: page);
 
   // The page the navigator holds now: the router updates it in place.
-  FadePage get _page => settings as FadePage;
+  FadePage<T> get _page => settings as FadePage<T>;
 
   @override
   Color? get barrierColor => null;
@@ -143,7 +148,7 @@ class _FadeRoute extends PageRoute<Object?> {
 `PageRequest` has a public constructor for the app's own factory tests:
 
 ```dart
-final page = const FadePageFactory().createPage(
+final page = const FadePageFactory().createPage<Object?>(
   const PageRequest(key: ValueKey('rooms'), child: Text('Rooms')),
 );
 expect(page.key, const ValueKey('rooms'));

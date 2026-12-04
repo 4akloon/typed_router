@@ -25,6 +25,14 @@ class InactiveBranches {
   Iterable<List<NavigationEntry>> stacksOf(TabsEntry tabs) =>
       _stacks[tabs]?.values ?? const [];
 
+  /// Every kept stack, with the tabs and the branch it belongs to.
+  Iterable<({TabsEntry tabs, Type branch, List<NavigationEntry> stack})>
+  get stacks => [
+    for (final MapEntry(key: tabs, value: branches) in _stacks.entries)
+      for (final MapEntry(key: branch, value: stack) in branches.entries)
+        (tabs: tabs, branch: branch, stack: stack),
+  ];
+
   /// Every entry of every kept stack.
   Iterable<NavigationEntry> get entries => [
     for (final branches in _stacks.values)
@@ -35,7 +43,9 @@ class InactiveBranches {
   /// [next]: a tabs instance that shows another branch keeps the stack of
   /// the one it left; the branch it shows has no kept stack (its entries
   /// are on the path now, or leave); stacks of tabs that can no longer be
-  /// reached are dropped.
+  /// reached are dropped. A kept stack that comes back counts as shown
+  /// before for the tabs inside it, so nested tabs that switch on the way
+  /// keep the stack they showed in it.
   InactiveBranches afterShowing(
     List<NavigationEntry> previous,
     List<NavigationEntry> next,
@@ -44,15 +54,19 @@ class InactiveBranches {
       for (final MapEntry(key: tabs, value: branches) in _stacks.entries)
         tabs: {...branches},
     };
-    final left = _activeBranches(previous);
+    final shownBefore = [...previous];
+    // Outer tabs first: the stack a branch brings back holds the tabs inside.
     for (final shown in _activeBranches(next).values) {
       final branches = stacks.putIfAbsent(shown.tabs, () => {});
-      if (left[shown.tabs] case final before?
-          when before.branchType != shown.branchType) {
+      final before = _activeBranches(shownBefore)[shown.tabs];
+      if (before != null && before.branchType != shown.branchType) {
         branches[before.branchType] = List.unmodifiable([
-          for (final entry in previous)
+          for (final entry in shownBefore)
             if (entry.isIn(before)) entry,
         ]);
+      }
+      if (before?.branchType != shown.branchType) {
+        shownBefore.addAll(branches[shown.branchType] ?? const []);
       }
       branches.remove(shown.branchType);
     }

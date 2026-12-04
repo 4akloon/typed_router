@@ -102,9 +102,14 @@ platform, so Android 14+ shows no back-to-home preview on it.
 `didPop: true` when the page leaves.
 
 **A `Future`.** An `onExit` that returns a `bool` keeps the operation
-synchronous: `router.state` changes before the call returns. One that
+synchronous: `router.state` changes before the call returns (unless the
+call was made while widgets build: see
+[Navigation](https://github.com/4akloon/typed_router/blob/main/packages/typed_router/doc/navigation.md#operations)). One that
 returns a `Future` makes the operation wait: the state stays, and `push`
-or `replace` complete later (with `null` when refused). A newer navigation
+or `replace` complete later (with `null` when refused). A `pop` that waited
+takes the page off through its navigator when the answer comes; if a
+dialog is open over the page by then, the page leaves with it in the next
+frame, as go_router removes it. A newer navigation
 while it waits wins, and the late answer is ignored. One that removes the
 same page does not ask again: it takes the open question, so a second
 back pops once. A re-check of the stack or a page popped outside the

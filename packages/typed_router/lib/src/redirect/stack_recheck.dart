@@ -1,3 +1,4 @@
+import 'package:typed_router/src/observer/navigation_kind.dart';
 import 'package:typed_router/src/operation/navigation_planner.dart';
 import 'package:typed_router/src/redirect/redirect_check.dart';
 import 'package:typed_router/src/redirect/redirects.dart';
@@ -38,10 +39,18 @@ class StackRecheck {
     if (steps.isEmpty) return;
     // A stack shown with an error is checked as it is, so it comes back
     // once the redirects let it through.
-    final candidate = _state.withoutError();
-    final outcome = _controller.navigate(candidate, steps: steps);
-    if (outcome case TransactionFailed(:final error)) {
-      _controller.applyExternalChange(_state.withError(error));
+    final checked = _state;
+    final candidate = checked.withoutError();
+    final outcome = _controller.navigate(
+      candidate,
+      steps: steps,
+      kind: NavigationKind.recheck,
+    );
+    // An observer that navigated on the failure wins over the error screen.
+    if (outcome case TransactionFailed(
+      :final error,
+    ) when identical(_state, checked)) {
+      _controller.commit(_state.withError(error), kind: NavigationKind.recheck);
     }
   }
 }

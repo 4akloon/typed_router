@@ -52,11 +52,13 @@ Check these before you migrate:
 | go_router | typed_router |
 |---|---|
 | `GoRouter(routes:, initialLocation:)` | `TypedRouter(routes:, initialRoute:, pageFactory:)` |
+| `GoRouter(navigatorKey: rootKey)` | `TypedRouter(navigatorKey: rootKey)`: `rootKey.currentContext` works as before |
 | `GoRoute(path: 'rooms/:id', builder:)` | a `RoomRoute` class + `RouteNode<RoomRoute>(build:)` |
 | nested `routes:` | `children:`, each child with `.withParent(...)` |
-| `state.pathParameters['id']`, query parameters, `extra` | fields of the route: `room.id` |
+| `state.pathParameters['id']`, query parameters, `extra` | fields of the route: `room.id`; callbacks and payloads as members outside `fields` |
 | `go_router_builder`: `@TypedGoRoute`, `GoRouteData` | `TypedRoute`, no code generation |
 | `GoRoute(name:)` + `goNamed` | `RouteNode(name:)`, for observers and errors only; navigation goes by values |
+| `GoRouter.of(context).state.name`, `topRoute.name` | `router.nameOf(router.state.top)`; `router.nameOf(route)` for any route |
 | `pageBuilder:` (`CustomTransitionPage`) | `pageFactory:` on the node |
 | `context.go('/rooms/7')` | `TypedRouter.of(context).go(const RoomRoute(7))` |
 | `context.push<T>(...)` | `push(route)`, typed by the route |
@@ -82,7 +84,8 @@ Check these before you migrate:
 | `parentNavigatorKey: rootNavigatorKey` | `parentNavigatorSlot: NavigatorSlot.root` |
 | `navigatorKey:` on a shell or branch | `navigatorSlot: NavigatorSlot()`; `router.navigatorOf(slot)` |
 | `GoRoute(onExit:)` | `RouteNode(onExit:)`, with the target state (see below) |
-| `debugLogDiagnostics` | `router.addListener(() => debugPrint('${router.state}'))` |
+| `debugLogDiagnostics` | a `TypedRouterObserver` that logs `didNavigate` and `didWarn` (the library prints nothing) |
+| `onException` | no unknown locations here (routes are values); a failed redirect or `onExit` reaches `TypedRouterObserver.didFail`, the state stays as it was, and `didFail` may navigate |
 
 ## Step by step
 
@@ -105,6 +108,25 @@ class RoomRoute extends TypedRoute<void> {
 ```
 
 A route that returns a value extends `TypedRoute<ThatValue>`.
+
+An `extra` that is a callback or a payload without `==` (a closure, a
+`List`, a mutable object) does not become a field: keep it as a plain
+member of the class, out of `fields`. A field without value equality makes
+equal routes unequal: every `go` builds a new page and a redirect that
+returns a copy never lets the route through (see
+[Routes and the tree](https://github.com/4akloon/typed_router/blob/main/packages/typed_router/doc/routes_and_tree.md#routes)).
+
+```dart
+class EditorRoute extends TypedRoute<void> {
+  const EditorRoute(this.id, {required this.onSave}); // onSave was extra
+
+  final int id;
+  final void Function(String text) onSave;
+
+  @override
+  List<Object?> get fields => [id];
+}
+```
 
 If you use `go_router_builder`, the `GoRouteData` classes already are
 this: keep their fields, extend `TypedRoute` instead, move `build` to the
@@ -149,7 +171,9 @@ becomes two route types whose nodes build the same widget.
 `builder:` gave you the platform's default page; here the router's
 `pageFactory` does it. Copy the Material or Cupertino recipe from
 [Page factories](https://github.com/4akloon/typed_router/blob/main/packages/typed_router/doc/page_factories.md). A `pageBuilder:` with a
-`CustomTransitionPage` becomes a node's own `pageFactory`.
+`CustomTransitionPage` becomes a node's own `pageFactory`. A factory
+builds `Page<T>` in `createPage<T>` and passes `request.key` and
+`request.name` on; a page and route class of your own takes `<T>` too.
 
 ### 4. Replace the calls
 
@@ -170,7 +194,13 @@ router.pop(Colors.teal);
 
 Search for `context.go`, `context.push`, `goNamed`, `pushNamed`,
 `GoRouter.of` and `GoRouterState.of`; the compiler finds the rest once
-go_router is removed.
+go_router is removed. While both packages are imported in one file, hide
+one `TypedRoute`: both export a type of that name.
+
+```dart
+import 'package:go_router/go_router.dart' hide TypedRoute;
+import 'package:typed_router/typed_router.dart';
+```
 
 ### 5. Rewrite the redirects
 
@@ -197,8 +227,8 @@ redirect: (context, target) => switch (target.top) {
 ```
 
 As in go_router, redirects run on `go`, `push` and the other forward
-navigations, not on `pop` or platform back, and again on
-`refreshListenable`. Redirects are synchronous functions: load what they
+navigations and again on `refreshListenable`; unlike go_router, not on
+`pop` (see [Redirects](https://github.com/4akloon/typed_router/blob/main/packages/typed_router/doc/redirects.md#when-redirects-run)). Redirects are synchronous functions: load what they
 read (the session) before the router is shown.
 
 ### 6. Shells and tabs
@@ -279,6 +309,12 @@ expect(router.state.routes, const [RoomsRoute(), RoomRoute(7)]);
 Platform back, the predictive back gesture and the iOS swipe come from
 `typed_router_test`; see [Testing](https://github.com/4akloon/typed_router/blob/main/packages/typed_router/doc/testing.md).
 
+A route type without a node fails with an `ArgumentError` only when the
+app navigates to it. One test over a sample of every route catches, for
+the routes it lists, a missing node, a node without a name and a field
+without value equality before a user does; see
+[Testing](https://github.com/4akloon/typed_router/blob/main/packages/typed_router/doc/testing.md#every-route-has-a-node).
+
 ## Behaviour you can rely on
 
 The operations follow `Navigator` and go_router, so screens behave the
@@ -291,6 +327,41 @@ same after the migration:
 - `replace` updates the top page in place without a transition; observers
   hear nothing, as with go_router.
 - Back on the root page of a tab closes the app, as in go_router.
-- A dialog shown in the same callback as a navigation lands on the old
-  page, as in go_router; see
+- `pop` takes the page off at once, as go_router's `pop`: a dialog shown
+  right after lands on the page below. A dialog shown in the same callback
+  as `go` or `push` lands on the old page, as in go_router; see
   [Navigation](https://github.com/4akloon/typed_router/blob/main/packages/typed_router/doc/navigation.md#dialogs-after-a-navigation).
+
+## Behaviour that differs
+
+Where go_router silently loses something, typed_router does not; where
+the models differ, the difference is named here:
+
+- **A result of the wrong type.** go_router checks it only when `push<T>`
+  is typed at the call site. Here `push` is typed by the route, so every
+  `pop(result)` of a pushed route is checked (a `void` route takes any), on `router.pop` and
+  `Navigator.pop` alike: an error before the page leaves, as with a
+  `Route<T>`. Mismatches go_router let through show up after the
+  migration; fix the route's `T` or the value popped.
+- **An awaited `push` whose page leaves without a pop** (`go` elsewhere, a
+  redirect, a re-check, a tab reset, `dispose`) completes with `null`. In
+  go_router such a future never completes.
+- **A `push` that a redirect sends elsewhere** completes with `null` at
+  once. go_router hands the future to the redirect's target.
+- **`router.state` is the stack on screen, pushed pages included.**
+  go_router's `routerDelegate.currentConfiguration.uri` (and the address
+  bar) stays on the last `go`, under every `push` since; `router.state.top`
+  is the page on top, as `GoRouter.state` after a push.
+- **`TypedRouterState.of(context)` is the whole router's state,** not the
+  state of the page that asks, as `GoRouterState.of` is.
+- **`router.state` exists before the router is shown:** the initial route,
+  before redirects. The redirects check it when the router is shown.
+- **Redirects do not run on `pop`.** go_router runs them again on
+  `context.pop()`, for the location left after the pop. A change that
+  should send the user elsewhere is a re-check (`refresh`,
+  `refreshListenable`), which checks every route on the stack, pages
+  pushed on top included.
+- **A navigation asked for while widgets build** (from `initState`) is
+  held until the end of the frame, in debug and release alike; debug
+  reports it. With go_router, Flutter's own assertion (`setState` during
+  build) fails in debug, and release applies it.

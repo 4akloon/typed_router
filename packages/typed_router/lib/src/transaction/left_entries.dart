@@ -1,9 +1,10 @@
+import 'package:typed_router/src/state/entry_continuity.dart';
 import 'package:typed_router/src/state/navigation_entry.dart';
 import 'package:typed_router/src/state/typed_router_state.dart';
 
 /// Finds the entries that left the stack between two states: on screen or in a
-/// kept branch stack before, nowhere after. Compared by identity, since an
-/// entry is a page.
+/// kept branch stack before, nowhere after. Compared by the entries'
+/// continuity: an entry that only got its route anew did not leave.
 class LeftEntries {
   /// Creates the comparison.
   const LeftEntries();
@@ -13,9 +14,9 @@ class LeftEntries {
     TypedRouterState previous,
     TypedRouterState next,
   ) {
-    final kept = next.allEntries.toSet();
+    final kept = _continuities(next);
     return List.unmodifiable(
-      previous.allEntries.where((entry) => !kept.contains(entry)),
+      previous.allEntries.where((entry) => !kept.contains(entry.continuity)),
     );
   }
 
@@ -25,9 +26,15 @@ class LeftEntries {
     TypedRouterState previous,
     TypedRouterState next,
   ) {
-    final kept = next.allEntries.toSet();
+    final kept = _continuities(next);
     return List.unmodifiable(
-      previous.entries.reversed.where((entry) => !kept.contains(entry)),
+      previous.entries.reversed.where(
+        (entry) => !kept.contains(entry.continuity),
+      ),
     );
   }
+
+  Set<EntryContinuity> _continuities(TypedRouterState state) => {
+    for (final entry in state.allEntries) entry.continuity,
+  };
 }

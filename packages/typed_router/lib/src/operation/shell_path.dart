@@ -46,6 +46,28 @@ class ShellPath {
     required List<ShellLevel> below,
   }) {
     final nestings = _tree.nestingsOf(route);
+    return _completed(nestings, _pushedReuse(nestings, below));
+  }
+
+  /// The levels for [route] put in place of an entry inside [replaced],
+  /// above an entry inside [below]: as [levelsPushedAbove], but the shells
+  /// and tabs of [replaced] that the route stands in stay, as go_router's
+  /// `replace` keeps a shell's navigator.
+  List<ShellLevel> levelsReplacing(
+    TypedRoute<Object?> route, {
+    required List<ShellLevel> below,
+    required List<ShellLevel> replaced,
+  }) {
+    final nestings = _tree.nestingsOf(route);
+    final pushed = _pushedReuse(nestings, below);
+    final kept = _takenOver(nestings, replaced);
+    return _completed(nestings, kept.length > pushed.length ? kept : pushed);
+  }
+
+  List<ShellLevel> _pushedReuse(
+    List<Nesting> nestings,
+    List<ShellLevel> below,
+  ) {
     final reused = _joined(nestings, below);
     final depth = reused.length;
     if (depth < nestings.length &&
@@ -53,11 +75,16 @@ class ShellPath {
         below[depth].takenOverFor(nestings[depth]) != null) {
       reused.add(below[depth]);
     }
-    return [
-      ...reused,
-      for (final nesting in nestings.skip(reused.length)) _new(nesting),
-    ];
+    return reused;
   }
+
+  List<ShellLevel> _completed(
+    List<Nesting> nestings,
+    List<ShellLevel> reused,
+  ) => [
+    ...reused,
+    for (final nesting in nestings.skip(reused.length)) _new(nesting),
+  ];
 
   /// The levels of [levels] that are instances of [nestings], from the
   /// outer one, until the first that is not.

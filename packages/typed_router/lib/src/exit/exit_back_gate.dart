@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:typed_router/src/exit/back_pop.dart';
 import 'package:typed_router/src/exit/exit_pop_entry.dart';
 import 'package:typed_router/src/exit/last_page_exit.dart';
 import 'package:typed_router/src/exit/page_back.dart';
@@ -10,11 +11,12 @@ import 'package:typed_router/src/state/navigation_entry.dart';
 /// [ExitPopEntry] with the page's route, so back asks `onExit` through the
 /// router instead of the navigator popping the page.
 class ExitBackGate extends StatefulWidget {
-  /// Creates the gate of [entry]'s page around [child]; on the only page,
-  /// back goes to [lastPageExit].
+  /// Creates the gate of [entry]'s page around [child]; back pops through
+  /// [backPop], or, on the only page, goes to [lastPageExit].
   const ExitBackGate({
     required this.entry,
     required this.lastPageExit,
+    required this.backPop,
     required this.child,
     super.key,
   });
@@ -24,6 +26,9 @@ class ExitBackGate extends StatefulWidget {
 
   /// Asks before back leaves the app from the only page.
   final LastPageExit lastPageExit;
+
+  /// Pops the page on back.
+  final BackPop backPop;
 
   /// The screen.
   final Widget child;
@@ -83,7 +88,7 @@ class _RouterPageBack implements PageBack {
   bool get isOnlyPage => !router.canPop;
 
   @override
-  void pop(Object? result) => router.pop(result);
+  void pop(Object? result) => gate.backPop.pop(result);
 
   @override
   void leaveApp() => gate.lastPageExit.ask(gate.entry, () => router.state);

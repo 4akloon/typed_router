@@ -43,7 +43,7 @@ part of 'tree_node.dart';
 /// ```
 ///
 /// A subclass passes everything to the super constructor and overrides
-/// nothing. Experimental until 1.0.
+/// nothing.
 class SplitShellNode<P> extends TreeNode<P> {
   /// A split of [children], with as many columns as [maximumColumns] says.
   const SplitShellNode({

@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
+import 'package:typed_router/src/page/page_factory.dart';
+import 'package:typed_router/src/page/page_request.dart';
 import 'package:typed_router/src/route/typed_route.dart';
 
 // Messages name the route and result types; type names are readable in debug
@@ -25,6 +28,12 @@ class PendingResult<T> {
   /// The error for a [result] that [route]'s push cannot complete with.
   ArgumentError mismatch(TypedRoute<Object?> route, Object? result) =>
       ArgumentError('$route awaits a $T?, got ${result.runtimeType}.');
+
+  /// The page [factory] creates for [request], typed with [T]: its route
+  /// rejects a popped result this push cannot complete with, as a
+  /// `Route<T>` of `Navigator.push<T>` does.
+  Page<T> pageFrom(PageFactory factory, PageRequest request) =>
+      factory.createPage<T>(request);
 
   /// Keeps [result] for [complete]; ignores a value of another type.
   void record(Object? result) {

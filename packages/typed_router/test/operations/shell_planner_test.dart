@@ -3,8 +3,10 @@
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:typed_router/src/exit/back_pop.dart';
 import 'package:typed_router/src/exit/exit_questions.dart';
 import 'package:typed_router/src/exit/last_page_exit.dart';
+import 'package:typed_router/src/observer/router_observers.dart';
 import 'package:typed_router/src/operation/branch_switch.dart';
 import 'package:typed_router/src/operation/entry_chain.dart';
 import 'package:typed_router/src/operation/go_plan.dart';
@@ -55,7 +57,12 @@ NavigationPlanner _plannerOver(RouteTree tree) {
       RoutePages(
         tree: tree,
         pageFactory: const TestPageFactory(),
-        lastPageExit: LastPageExit(ExitQuestions(tree, () => null)),
+        lastPageExit: LastPageExit(
+          ExitQuestions(tree, () => null, const RouterObservers([])),
+        ),
+        backPop: BackPop(
+          () => throw StateError('The planner tests never pop on back.'),
+        ),
       ),
     ),
   );

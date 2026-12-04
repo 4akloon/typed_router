@@ -6,7 +6,6 @@ import 'package:typed_router/src/route/typed_route.dart';
 ///
 /// Put each [child] in the tree exactly once: it holds a global key.
 /// Compared by identity: a column is rebuilt with each layout.
-/// Experimental until 1.0.
 sealed class SplitColumn {
   const SplitColumn({required this.route, required this.child});
 

@@ -1,8 +1,10 @@
 # Observers and analytics
 
 There are two ways to watch navigation: Flutter's `NavigatorObserver`,
-for tools that take one (Sentry, analytics SDKs), and the router itself,
-for typed events.
+for tools that take one (Sentry, analytics SDKs), and a
+`TypedRouterObserver`, for typed events: every change of the router's
+state with its kind, every failed navigation, and warnings in debug
+builds.
 
 ## `NavigatorObserver`s
 
@@ -38,9 +40,81 @@ final router = TypedRouter(
   observer to one navigator at a time, and the router manages that for
   its nested navigators.
 
-## Typed events: listen to the router
+## Typed events: `TypedRouterObserver`
 
-The router is a `Listenable` and calls its listeners after every
+`TypedRouterObserver` is the router's counterpart of `NavigatorObserver`:
+extend it, override what you need, and pass it to the router.
+
+```dart
+class AppRouterObserver extends TypedRouterObserver {
+  AppRouterObserver(this._router);
+
+  // The router is made with this observer, so it comes later.
+  final TypedRouter Function() _router;
+
+  @override
+  void didNavigate(NavigationChange change) {
+    if (change.kind.isReturn) return;
+    analytics.navigationInitiated(
+      from: _router().nameOf(change.previous.top),
+      to: _router().nameOf(change.next.top),
+    );
+  }
+
+  @override
+  void didFail(NavigationFailure failure) => crashReporter.capture(
+    failure.error,
+    failure.stackTrace,
+    extra: {'to': '${failure.target.top}', 'kind': failure.kind.name},
+  );
+}
+
+late final TypedRouter router;
+router = TypedRouter(
+  // ...
+  routerObservers: [AppRouterObserver(() => router)],
+);
+```
+
+- **`didNavigate(change)`** comes once per change of `router.state`, with
+  `previous`, `next` and `kind`: the operation (`go`, `push`, `pop`,
+  `replace`, ...), `back` for a page closed past the router (the back
+  button, the gestures, `Navigator.pop`, a `BackButton`), `branchSwitch`
+  and `branchReset` for tabs, `recheck` for the redirects checking the
+  stack. A redirect has the kind of the operation it redirected.
+  `kind.isReturn` is true for `pop`, `popUntil` and `back`. It comes before
+  the router's listeners hear, and `router.state` is already `next`; a
+  change made while widgets build comes after the frame.
+- **`didFail(failure)`** comes when a navigation fails and the state stays:
+  a `RedirectFailure` (a redirect threw, or a `RedirectChainError`) or an
+  `ExitFailure` (an `onExit` threw). The error still goes to
+  `FlutterError.reportError` too, so a crash reporter on
+  `FlutterError.onError` sees it with or without an observer.
+- **`didWarn(warning)`** comes in debug builds only: a navigation asked for
+  while widgets build, a `RouteNode` without a name (when the router is
+  built), a closure, `List`, `Set` or `Map` among a route's `fields` (once
+  per route type). Release builds skip the checks.
+
+An observer that throws is reported, and the others and the listeners
+still hear. An observer may navigate, as a listener may: `didFail` can go
+to an error screen.
+
+The library prints nothing. To see the warnings in the console, log them
+in an observer of your own:
+
+```dart
+class DebugLogObserver extends TypedRouterObserver {
+  @override
+  void didNavigate(NavigationChange change) => debugPrint('$change');
+
+  @override
+  void didWarn(RouterWarning warning) => debugPrint('$warning');
+}
+```
+
+## Listening to the router
+
+The router is also a `Listenable` and calls its listeners after every
 navigation that changes `router.state`:
 
 ```dart
@@ -57,6 +131,15 @@ router.addListener(() {
 The listener gets typed routes, sees `go`, `replace` and tab switches
 alike, and does not depend on page names. Routes pushed imperatively
 (`showDialog`) are not in the state; observers see those.
+
+The same name observers see comes from `router.nameOf(route)`, for any
+route of the tree, on screen or not:
+
+```dart
+router.addListener(() {
+  clarity.setScreenName(router.nameOf(router.state.top) ?? 'unnamed');
+});
+```
 
 Prefer a `switch` on route types or the node's `name` over
 `route.toString()` or `runtimeType` for anything stable: type names are

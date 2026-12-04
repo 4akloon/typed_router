@@ -38,7 +38,11 @@ class StatefulShell extends StatelessWidget {
   int get currentIndex => branches.indexOf(activeBranch);
 
   /// Shows branch [B]: its kept stack, or its initial route on the first
-  /// visit. Throws [ArgumentError] when [B] is not a branch of these tabs.
+  /// visit. Tabs in a branch of other tabs not on screen come first: those
+  /// switch to the branch that holds them, as go_router's `goBranch`. A
+  /// shell kept from before the tabs were built anew acts on the current
+  /// ones; with the tabs nowhere on the stack, it goes to [B]'s initial
+  /// route. Throws [ArgumentError] when [B] is not a branch of these tabs.
   void goBranch<B>() => _switching.goBranch(B);
 
   /// Shows the branch at [index] in [branches], as [goBranch].

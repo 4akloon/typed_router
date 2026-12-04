@@ -9,6 +9,7 @@ import 'package:typed_router/typed_router.dart';
 import '../support/app_fixtures.dart';
 import '../support/operation_fixtures.dart';
 import '../support/route_fixtures.dart';
+import '../support/shell_fixtures.dart';
 import '../support/tabs_fixtures.dart';
 
 /// One factory, two kinds of page: a sheet for nodes named 'sheet'.
@@ -16,9 +17,9 @@ class _NamedSheetFactory implements PageFactory {
   const _NamedSheetFactory();
 
   @override
-  Page<Object?> createPage(PageRequest request) => request.name == 'sheet'
-      ? SheetPage(key: request.key, name: request.name, child: request.child)
-      : TestPage(key: request.key, name: request.name, child: request.child);
+  Page<T> createPage<T>(PageRequest request) => request.name == 'sheet'
+      ? SheetPage<T>(key: request.key, name: request.name, child: request.child)
+      : TestPage<T>(key: request.key, name: request.name, child: request.child);
 }
 
 void main() {
@@ -81,5 +82,19 @@ void main() {
       '*FriendsBranch: [FriendsRoute() > FriendRoute(ann)]}',
     );
     expect(find.text('Friend ann'), findsOneWidget);
+  });
+
+  testWidgets('replace of the only page of a shell keeps the shell', (
+    tester,
+  ) async {
+    final log = FrameLog();
+    final router = await pumpShellApp(tester, account, log: log);
+    await settled(tester, () => router.push(users).ignore());
+
+    await settled(tester, () => router.replace(editNote).ignore());
+
+    expect(router.state.routes, const [account, editNote]);
+    expect(find.text('Edit note'), findsOneWidget);
+    expect(log.createdFrames, 1);
   });
 }

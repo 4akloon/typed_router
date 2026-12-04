@@ -33,6 +33,26 @@ class RetiredNavigators implements EntryLifecycle {
       if (level.navigatorKey.currentState case final navigator?) {
         _removeAboveFirst(navigator);
       }
+      if (level.columnNavigatorKey.currentState case final navigator?) {
+        _removePagelessOnTop(navigator);
+      }
+    }
+    // The navigator of a split's column goes with its entry.
+    for (final entry in left) {
+      if (!entry.levels.any((level) => level is SplitEntry)) continue;
+      if (entry.page.columnNavigatorKey.currentState case final navigator?) {
+        _removePagelessOnTop(navigator);
+      }
+    }
+  }
+
+  void _removePagelessOnTop(NavigatorState navigator) {
+    for (
+      var top = _top.of(navigator);
+      top != null && top.settings is! Page<Object?>;
+      top = _top.of(navigator)
+    ) {
+      navigator.removeRoute(top);
     }
   }
 

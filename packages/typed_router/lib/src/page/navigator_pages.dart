@@ -7,6 +7,7 @@ import 'package:typed_router/src/page/page_request.dart';
 import 'package:typed_router/src/page/route_pages.dart';
 import 'package:typed_router/src/redirect/redirect_error_screen.dart';
 import 'package:typed_router/src/router/current_navigators.dart';
+import 'package:typed_router/src/split/split_column_key.dart';
 import 'package:typed_router/src/state/navigation_entry.dart';
 import 'package:typed_router/src/state/page_identity.dart';
 import 'package:typed_router/src/state/shell_level.dart';
@@ -84,9 +85,16 @@ class NavigatorPages {
         ValueKey<PageIdentity>(:final value) => [
           ...state.allEntries.where((entry) => identical(entry.page, value)),
         ],
+        // A column's own page: the column and every column right of it.
+        ValueKey<SplitColumnKey>(value: ColumnRouteKey(:final page)) =>
+          _columnAndRight(page, state),
         ObjectKey(value: final ShellEntry shell) => [
           for (final entry in state.allEntries)
             if (entry.isIn(shell)) entry,
+        ],
+        ObjectKey(value: final SplitEntry split) => [
+          for (final entry in state.allEntries)
+            if (entry.isIn(split)) entry,
         ],
         ObjectKey(value: final TabsEntry tabs) => [
           for (final entry in state.allEntries)
@@ -94,6 +102,21 @@ class NavigatorPages {
         ],
         _ => const [],
       };
+
+  List<NavigationEntry> _columnAndRight(
+    PageIdentity page,
+    TypedRouterState state,
+  ) {
+    final column = state.entries
+        .where((entry) => identical(entry.page, page))
+        .firstOrNull;
+    if (column == null) return const [];
+    final split = column.levels.whereType<SplitEntry>().lastOrNull;
+    return [
+      for (final entry in state.entries.skipWhile((entry) => entry != column))
+        if (split == null || entry.isIn(split)) entry,
+    ];
+  }
 
   Page<Object?> _errorPage(Object error) => _routePages.created(
     _pageFactory,

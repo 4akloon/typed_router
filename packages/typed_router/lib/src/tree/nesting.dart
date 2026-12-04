@@ -41,6 +41,31 @@ class ShellNesting extends Nesting {
   String toString() => 'ShellNesting(${identityHashCode(node)})';
 }
 
+/// Nesting inside a [SplitShellNode].
+class SplitNesting extends Nesting {
+  /// The nesting of [node].
+  const SplitNesting(this.node);
+
+  /// The split.
+  final SplitShellNode<Object?> node;
+
+  @override
+  TypedRoute<Object?>? redirectFor(
+    BuildContext context,
+    TypedRouterState target,
+  ) => node.redirectFor(context, target);
+
+  @override
+  bool operator ==(Object other) =>
+      other is SplitNesting && identical(other.node, node);
+
+  @override
+  int get hashCode => identityHashCode(node);
+
+  @override
+  String toString() => 'SplitNesting(${identityHashCode(node)})';
+}
+
 /// Nesting inside one branch of a [StatefulShellNode].
 class BranchNesting extends Nesting {
   /// Creates the nesting inside [branch] of [node].

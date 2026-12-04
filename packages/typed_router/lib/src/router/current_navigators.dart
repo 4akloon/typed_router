@@ -16,7 +16,11 @@ class CurrentNavigators {
   List<NavigatorState> deepestFirst(
     NavigatorState root,
     TypedRouterState state,
-  ) => [root, ..._outermostFirst(state.topLevels)].reversed.toList();
+  ) => [
+    root,
+    for (final level in _currentOutermostFirst(state.topLevels, state))
+      ?level.navigatorIn(state),
+  ].reversed.toList();
 
   /// The current navigators of [level] and of the levels inside it, the deepest
   /// first; none when the top entry of [state] is not in [level] or the page
@@ -24,27 +28,33 @@ class CurrentNavigators {
   List<NavigatorState> insideDeepestFirst(
     ShellLevel level,
     TypedRouterState state,
+  ) => [
+    for (final current in levelsInsideDeepestFirst(level, state))
+      ?current.navigatorIn(state),
+  ];
+
+  /// The levels of [insideDeepestFirst]'s navigators, the deepest first.
+  List<ShellLevel> levelsInsideDeepestFirst(
+    ShellLevel level,
+    TypedRouterState state,
   ) {
     final levels = state.topLevels;
     final index = levels.indexOf(level);
     if (index < 0) return const [];
-    return _outermostFirst(levels.sublist(index)).reversed.toList();
+    return _currentOutermostFirst(
+      levels.sublist(index),
+      state,
+    ).reversed.toList();
   }
 
-  /// The mounted navigators of [levels], outer first, up to the first
+  /// The levels with a mounted navigator, outer first, up to the first
   /// whose page is not current.
-  List<NavigatorState> _outermostFirst(List<ShellLevel> levels) {
-    final navigators = <NavigatorState>[];
-    for (final level in levels) {
-      final navigator = level.navigatorKey.currentState;
-      if (navigator == null || !_isOnTop(navigator)) break;
-      navigators.add(navigator);
-    }
-    return navigators;
-  }
-
-  /// Whether the shell page holding [navigator] is the current route of
-  /// the navigator around it.
-  bool _isOnTop(NavigatorState navigator) =>
-      ModalRoute.isCurrentOf(navigator.context) ?? false;
+  List<ShellLevel> _currentOutermostFirst(
+    List<ShellLevel> levels,
+    TypedRouterState state,
+  ) => [
+    ...levels.takeWhile(
+      (level) => level.navigatorIn(state) != null && level.isPageCurrent,
+    ),
+  ];
 }

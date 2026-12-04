@@ -34,6 +34,7 @@ class RouteNode<R extends TypedRoute<Object?>> extends TreeNode<NoParentRoute> {
     this.parentNavigatorSlot,
     this.name,
     this.onExit,
+    this.placeholder,
   });
 
   /// A stable name for analytics and crash reports: the name of this route's
@@ -123,6 +124,12 @@ class RouteNode<R extends TypedRoute<Object?>> extends TreeNode<NoParentRoute> {
   )?
   onExit;
 
+  /// What a [SplitShellNode] shows next to this route while it is on top,
+  /// and under the page above it while this route's screen stands in a
+  /// column to the left: "Pick a user". Optional; without it the route's
+  /// column takes the rest of the row. Not a route and not in the state.
+  final Widget Function(BuildContext context, R route)? placeholder;
+
   /// This node under a parent it builds itself from its own route.
   ///
   /// [P] comes from the `children` list the result is put in, so [parent]
@@ -151,6 +158,19 @@ class RouteNode<R extends TypedRoute<Object?>> extends TreeNode<NoParentRoute> {
     final redirect? => redirect(context, route as R, target),
     null => null,
   };
+
+  /// Whether this node has a [placeholder].
+  @internal
+  bool get hasPlaceholder => placeholder != null;
+
+  /// Builds the [placeholder] for [route], which is always an [R]; an
+  /// empty box without one.
+  @internal
+  Widget buildPlaceholder(BuildContext context, TypedRoute<Object?> route) =>
+      switch (placeholder) {
+        final placeholder? => placeholder(context, route as R),
+        null => const SizedBox.shrink(),
+      };
 
   /// Whether this node has an [onExit].
   @internal

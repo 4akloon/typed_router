@@ -10,6 +10,8 @@ import 'package:typed_router_example/scenarios/predictive_back_scenario.dart';
 import 'package:typed_router_example/scenarios/redirect_error_scenario.dart';
 import 'package:typed_router_example/scenarios/shell_scenario.dart';
 import 'package:typed_router_example/scenarios/sign_in_guard_scenario.dart';
+import 'package:typed_router_example/scenarios/split_rooms_scenario.dart';
+import 'package:typed_router_example/scenarios/split_tabs_scenario.dart';
 import 'package:typed_router_example/scenarios/stack_operations_scenario.dart';
 import 'package:typed_router_example/scenarios/tabs_page_view_scenario.dart';
 import 'package:typed_router_example/scenarios/tabs_scenario.dart';
@@ -47,6 +49,10 @@ const List<ScenarioSection> catalogue = [
       tabsPageViewScenario,
       navigatorSlotsScenario,
     ],
+  ),
+  ScenarioSection(
+    title: '0.10 Split view',
+    scenarios: [splitRoomsScenario, splitTabsScenario],
   ),
   ScenarioSection(
     title: '0.7 Observability',

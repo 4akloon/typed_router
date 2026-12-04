@@ -5,6 +5,9 @@ import 'package:typed_router/src/page/page_factory.dart';
 import 'package:typed_router/src/page/page_request.dart';
 import 'package:typed_router/src/page/route_pages.dart';
 import 'package:typed_router/src/router/current_navigators.dart';
+import 'package:typed_router/src/split/split_frame.dart';
+import 'package:typed_router/src/split/split_window.dart';
+import 'package:typed_router/src/state/navigation_entry.dart';
 import 'package:typed_router/src/state/shell_level.dart';
 import 'package:typed_router/src/state/typed_router_state.dart';
 import 'package:typed_router/src/tabs/branch_switching.dart';
@@ -48,6 +51,51 @@ class LevelPages {
       ),
     ),
     'a shell',
+  );
+
+  /// The page of [split]: its frame shows [stackNavigator] on a narrow
+  /// box, or the columns of [items] side by side, each the navigator
+  /// [columnNavigatorOf] builds for its first entry ([heads]). A native pop
+  /// of this page (from the placeholder's column) gives its result to
+  /// [opener], the bottom route of the split.
+  Page<Object?> splitPage(
+    SplitEntry split,
+    TypedRouterState state, {
+    required Widget stackNavigator,
+    required List<SplitColumnItem> items,
+    required List<NavigationEntry> heads,
+    required GlobalKey<NavigatorState> Function(NavigationEntry head)
+    columnKeyOf,
+    required Widget Function(NavigationEntry head, {required bool isActive})
+    columnNavigatorOf,
+    required NavigationEntry opener,
+  }) => _routePages.created(
+    split.node.pageFactoryOr(_pageFactory),
+    PageRequest(
+      key: ObjectKey(split),
+      child: _gated(
+        split,
+        state,
+        PopScope<Object?>(
+          onPopInvokedWithResult: (didPop, result) {
+            if (didPop) opener.offerNativeResult(result);
+          },
+          child: SplitFrame(
+            node: split.node,
+            level: split,
+            state: state,
+            stackNavigator: stackNavigator,
+            items: items,
+            heads: heads,
+            columnKeyOf: columnKeyOf,
+            columnNavigatorOf: columnNavigatorOf,
+            placeholderOf: _routePages.placeholderFor,
+            contentOf: _routePages.contentFor,
+          ),
+        ),
+      ),
+    ),
+    'a split',
   );
 
   /// The page of [active]'s tabs: its builder frames a [StatefulShell]

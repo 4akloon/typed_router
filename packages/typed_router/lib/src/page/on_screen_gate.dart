@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:typed_router/src/page/on_screen_scope.dart';
+import 'package:typed_router/src/page/page_route_record.dart';
 import 'package:typed_router/src/state/navigation_entry.dart';
 
 /// The content of a route's page: lets a back gesture through only while the
@@ -36,7 +37,7 @@ class OnScreenGate extends StatelessWidget {
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) entry.offerNativeResult(result);
       },
-      child: child,
+      child: PageRouteRecord(record: entry.page.showsIn, child: child),
     );
   }
 }

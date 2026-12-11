@@ -9,11 +9,11 @@ import 'package:typed_router/src/redirect/redirect_scope.dart';
 import 'package:typed_router/src/redirect/router_mount.dart';
 import 'package:typed_router/src/redirect/stack_recheck.dart';
 import 'package:typed_router/src/router/current_navigators.dart';
+import 'package:typed_router/src/router/only_page_pop.dart';
 import 'package:typed_router/src/router/root_navigator.dart';
 import 'package:typed_router/src/router/typed_router.dart';
 import 'package:typed_router/src/router/typed_router_scope.dart';
 import 'package:typed_router/src/router/typed_router_state_scope.dart';
-import 'package:typed_router/src/state/renewed_page.dart';
 import 'package:typed_router/src/transaction/navigation_controller.dart';
 
 /// Shows the router's state in the root navigator and brings back the
@@ -43,7 +43,7 @@ class TypedRouterDelegate extends RouterDelegate<Object> {
   final RootNavigator _rootNavigator;
   final AnchoredNavigation _anchored;
   final CurrentNavigators _currentNavigators = const CurrentNavigators();
-  final RenewedPage _renewedPage = const RenewedPage();
+  final OnlyPagePop _onlyPagePop = const OnlyPagePop();
 
   /// The root navigator, or `null` while it is not mounted.
   NavigatorState? get navigator => _rootNavigator.current;
@@ -104,10 +104,11 @@ class TypedRouterDelegate extends RouterDelegate<Object> {
       );
 
   /// A page some navigator popped by itself (back in an app bar, a swipe, a
-  /// predictive back gesture, `Navigator.pop`):; in a shell's or a branch's
-  /// navigator. A page in a branch not on screen leaves its kept stack. A pop
-  /// that would leave nothing on screen brings the page back, made anew. After
-  /// dispose the router no longer answers for the screen.
+  /// predictive back gesture, `Navigator.pop`), in a shell's or a branch's
+  /// navigator too. A page in a branch not on screen leaves its kept stack. A
+  /// pop that would leave nothing on screen is reported in debug and brings
+  /// the page back, made anew ([OnlyPagePop]). After dispose the router no
+  /// longer answers for the screen.
   void _removePage(Page<Object?> page) {
     if (_controller.isDisposed) return;
     final state = _controller.state;
@@ -115,7 +116,7 @@ class TypedRouterDelegate extends RouterDelegate<Object> {
     if (removed.isEmpty) return;
     _controller.applyExternalChange(
       state.entries.every(removed.contains)
-          ? _renewedPage.renewing(state, page.key, removed)
+          ? _onlyPagePop.keep(state, page, removed)
           : state.withoutEntries(removed),
     );
   }

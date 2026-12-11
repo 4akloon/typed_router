@@ -1,10 +1,14 @@
 // Navigations back, between tabs and by the router itself give no
-// referrer; pushes in tabs do.
+// referrer; pushes in tabs do; a page kept after a native pop keeps its own.
 
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:typed_router_test/typed_router_test.dart';
 
 import '../support/anchor_fixtures.dart';
+import '../support/only_page_pop_error.dart';
 
 Finder _offstageText(String text) => find.text(text, skipOffstage: false);
 
@@ -69,5 +73,21 @@ void main() {
     ]);
     expect(_offstageText('i from feed/button'), findsOneWidget);
     expect(find.text('o from i/button'), findsOneWidget);
+  });
+
+  testWidgets('the only page, popped natively and kept, keeps its referrer', (
+    tester,
+  ) async {
+    await pumpAnchorApp(tester, const HomeRoute());
+    unawaited(
+      routerAt(tester, 'home button').pushReplacement(const OfferRoute('b')),
+    );
+    await tester.pumpAndSettle();
+
+    Navigator.of(tester.element(find.text('b button'))).pop();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), onlyPagePopError);
+
+    expect(find.text('b from home/button'), findsOneWidget);
   });
 }

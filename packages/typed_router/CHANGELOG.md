@@ -18,6 +18,12 @@
   app's own router in a `TypedRouterScope` still comes back as it is.
   **Migration:** a test that checks `same(router)` checks `equals(router)`;
   code that compares routers with `identical` compares them with `==`.
+- **Behaviour change:** `Navigator.pop(context)` on the only page of a
+  navigator, which would leave it empty, is reported as an error in debug
+  (through `FlutterError.reportError`), as `Navigator` and go_router fail
+  an assertion there. The page still stays, made anew; it keeps its
+  referrer (`RouteReferrer`). **Migration:** use `Navigator.maybePop`, or check
+  `Navigator.canPop` before popping.
 - **Breaking:** `TypedRouter` has a new member, `anchoredAt`. **Migration:**
   a class of the app's own that `implements TypedRouter` without `Fake`
   implements it (returning itself, or a view that carries the value).

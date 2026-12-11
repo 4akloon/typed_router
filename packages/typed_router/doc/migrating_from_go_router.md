@@ -360,6 +360,10 @@ the models differ, the difference is named here:
   should send the user elsewhere is a re-check (`refresh`,
   `refreshListenable`), which checks every route on the stack, pages
   pushed on top included.
+- **`TypedRouter.of(context)` is equal to the router, not identical:**
+  it is bound to `context`, so the route it opens reads where it was
+  opened from (`RouteReferrer`). A test that checked `same(router)`
+  checks `equals(router)`; `GoRouter.of` returns the router itself.
 - **A navigation asked for while widgets build** (from `initState`) is
   held until the end of the frame, in debug and release alike; debug
   reports it. With go_router, Flutter's own assertion (`setState` during

@@ -3,6 +3,21 @@
 ## Unreleased
 
 - The README and the API docs no longer mark the package as experimental.
+- **Added:** `RouteAnchor<T>` marks a place in the UI with a value of the
+  app's own; a route opened from below it reads the value with
+  `RouteReferrer.maybeOf<T>(context)`: where it was opened from, for one
+  step. `go`, `push`, `replace`, `pushReplacement` and
+  `pushAndRemoveUntil` of `TypedRouter.of(context)` carry it to the page
+  they open; `showDialog`, `showModalBottomSheet` and `showMenu` carry it
+  as they carry the theme. `TypedRouter.anchoredAt(value)` gives the value
+  where there is no context (a link, a notification). See "Where a route
+  was opened from" in the navigation guide, and the README's recipe for a
+  route of the app's own.
+- **Breaking:** `TypedRouter.of(context)` returns the router bound to
+  `context`: equal to the router (`==`, `hashCode`), not identical. An
+  app's own router in a `TypedRouterScope` still comes back as it is.
+  **Migration:** a test that checks `same(router)` checks `equals(router)`;
+  code that compares routers with `identical` compares them with `==`.
 
 ## 0.10.0 - 2026-12-01
 

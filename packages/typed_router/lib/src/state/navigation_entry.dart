@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
+import 'package:typed_router/src/anchor/captured_anchors.dart';
 import 'package:typed_router/src/page/page_factory.dart';
 import 'package:typed_router/src/page/page_request.dart';
+import 'package:typed_router/src/result/entry_result.dart';
 import 'package:typed_router/src/result/pending_result.dart';
 import 'package:typed_router/src/route/typed_route.dart';
 import 'package:typed_router/src/state/entry_continuity.dart';
@@ -21,21 +23,20 @@ class NavigationEntry {
   NavigationEntry(
     this.route, {
     List<ShellLevel> levels = const [],
-    this._pendingResult,
+    PendingResult<Object?>? pendingResult,
   }) : levels = List.unmodifiable(levels),
-       _pageType = _pendingResult,
+       _result = EntryResult(pendingResult),
+       anchors = CapturedAnchors.none,
        page = PageIdentity(),
        continuity = EntryContinuity();
 
   /// [fresh] shown in [replaced]'s page: the same page and screen keys, so the
-  /// navigator updates that page in place. A page of `Object?` stays one (a
-  /// page of another type would not update it); a typed page takes
-  /// [fresh]'s type, so only the same type updates it.
+  /// navigator updates that page in place ([EntryResult.inPlaceOf]).
   NavigationEntry.inPlaceOf(NavigationEntry replaced, NavigationEntry fresh)
     : route = fresh.route,
       levels = fresh.levels,
-      _pendingResult = fresh._pendingResult,
-      _pageType = replaced._pageType == null ? null : fresh._pendingResult,
+      _result = EntryResult.inPlaceOf(replaced._result, fresh._result),
+      anchors = fresh.anchors,
       page = replaced.page,
       continuity = EntryContinuity();
 
@@ -44,13 +45,26 @@ class NavigationEntry {
   /// ([continuity]). What `go` keeps of an entry whose route it got anew.
   NavigationEntry.withRoute(NavigationEntry entry, this.route)
     : levels = entry.levels,
-      _pendingResult = entry._pendingResult,
-      _pageType = entry._pageType,
+      _result = entry._result,
+      anchors = entry.anchors,
+      page = entry.page,
+      continuity = entry.continuity;
+
+  /// [entry] whose route was opened with [anchors]: the same page, the same
+  /// push awaiting it, the same entry for whoever asks whether it left.
+  NavigationEntry.withAnchors(NavigationEntry entry, this.anchors)
+    : route = entry.route,
+      levels = entry.levels,
+      _result = entry._result,
       page = entry.page,
       continuity = entry.continuity;
 
   /// The route shown by this page.
   final TypedRoute<Object?> route;
+
+  /// The anchors of the call that opened [route]: its screen reads them as
+  /// referrers.
+  final CapturedAnchors anchors;
 
   /// What stays the same while this entry stays on a stack: shared by an
   /// entry that only got its route anew ([NavigationEntry.withRoute]).
@@ -94,55 +108,30 @@ class NavigationEntry {
     ];
   }
 
-  final PendingResult<Object?>? _pendingResult;
+  final EntryResult _result;
 
-  /// The push whose result type the page was created with; `null` for a
-  /// page of `Object?` (a route opened by `go` or a redirect).
-  final PendingResult<Object?>? _pageType;
-
-  /// The page [factory] creates for [request]: typed with the result of the
-  /// push that created it, so its route checks a popped result as
-  /// `Navigator.push<T>`'s does; `Object?` otherwise.
+  /// The page [factory] creates for [request], typed as [EntryResult.pageFrom].
   Page<Object?> pageFrom(PageFactory factory, PageRequest request) =>
-      _pageType?.pageFrom(factory, request) ??
-      factory.createPage<Object?>(request);
+      _result.pageFrom(factory, request);
 
   /// Throws [ArgumentError] when the push awaiting this entry cannot take
   /// [result]. An entry nobody awaits takes anything and drops it.
-  void checkResult(Object? result) {
-    if (_pendingResult case final pending? when !pending.accepts(result)) {
-      throw pending.mismatch(route, result);
-    }
-  }
+  void checkResult(Object? result) => _result.check(route, result);
 
   /// Keeps [result] for the push, which completes when the entry leaves.
-  void recordResult(Object? result) => _pendingResult?.record(result);
+  void recordResult(Object? result) => _result.record(result);
 
-  /// Keeps a [result] the navigator popped this page with
-  /// (`Navigator.pop(context, result)`). One of another type is reported
-  /// through [FlutterError.reportError] and dropped: the navigator is in
-  /// the middle of a pop and must not be interrupted.
-  void offerNativeResult(Object? result) {
-    if (_pendingResult case final pending? when !pending.accepts(result)) {
-      FlutterError.reportError(
-        FlutterErrorDetails(
-          exception: pending.mismatch(route, result),
-          library: 'typed_router',
-          context: ErrorDescription('while Navigator.pop closed $route'),
-        ),
-      );
-      return;
-    }
-    recordResult(result);
-  }
+  /// Keeps a [result] the navigator popped this page with, as
+  /// [EntryResult.offerNative].
+  void offerNativeResult(Object? result) => _result.offerNative(route, result);
 
   /// Whether leaving this entry completes [pendingResult]: the push that
   /// created it awaits this entry.
   bool completes(PendingResult<Object?> pendingResult) =>
-      identical(_pendingResult, pendingResult);
+      _result.completes(pendingResult);
 
   /// The entry left the state: completes the push awaiting it.
-  void leave() => _pendingResult?.complete();
+  void leave() => _result.complete();
 
   @override
   String toString() => 'NavigationEntry($route)';

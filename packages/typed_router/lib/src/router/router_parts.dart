@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:typed_router/src/anchor/anchored_navigation.dart';
 import 'package:typed_router/src/exit/back_pop.dart';
 import 'package:typed_router/src/exit/confirmed_navigation.dart';
 import 'package:typed_router/src/exit/exit_questions.dart';
@@ -102,6 +103,11 @@ class RouterParts {
       tree: tree,
       confirmed: confirmed,
       buildPhase: buildPhase,
+      anchored: AnchoredNavigation(
+        operations.forward,
+        buildPhase,
+        rootNavigator,
+      ),
     );
   }
 
@@ -116,6 +122,7 @@ class RouterParts {
     required this.tree,
     required this.confirmed,
     required this.buildPhase,
+    required this.anchored,
   });
 
   /// The observers of the root navigator and of the nested ones.
@@ -147,4 +154,7 @@ class RouterParts {
 
   /// Holds a navigation asked for while widgets build until the frame ends.
   final BuildPhaseNavigation buildPhase;
+
+  /// The navigations that open a page, with the anchors of their call.
+  final AnchoredNavigation anchored;
 }

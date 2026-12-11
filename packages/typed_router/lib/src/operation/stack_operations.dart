@@ -1,6 +1,7 @@
 import 'package:typed_router/src/exit/confirmed_navigation.dart';
 import 'package:typed_router/src/observer/navigation_kind.dart';
 import 'package:typed_router/src/operation/forward_navigation.dart';
+import 'package:typed_router/src/operation/forward_operations.dart';
 import 'package:typed_router/src/operation/navigation_planner.dart';
 import 'package:typed_router/src/operation/operation_redirects.dart';
 import 'package:typed_router/src/redirect/redirects.dart';
@@ -36,35 +37,27 @@ class StackOperations {
     _redirects,
   );
 
+  /// The operations that open a page: `go`, `push` and the replacements.
+  late final ForwardOperations forward = ForwardOperations(
+    _controller,
+    _planner,
+    _forward,
+  );
+
   TypedRouterState get _state => _controller.state;
 
   /// Whether [pop] can remove an entry: never on the error screen.
   bool get canPop => _state.error == null && _state.entries.length > 1;
 
-  /// See `TypedRouter.go`.
-  void go(TypedRoute<Object?> route) => _forward.navigate(
-    _planner.goTo(_state, route),
-    (redirected) => _planner.goTo(_state, redirected),
-    NavigationKind.go,
-  );
-
-  /// The state [go] would build for [route], without redirects and without
+  /// The state `go` would build for [route], without redirects and without
   /// committing.
   TypedRouterState plannedGo(TypedRoute<Object?> route) =>
       _planner.goTo(_state, route);
 
-  /// The state [push] would build for [route], without redirects and without
+  /// The state `push` would build for [route], without redirects and without
   /// committing.
   TypedRouterState plannedPush(TypedRoute<Object?> route) =>
       _planner.pushedOnto(_state, route);
-
-  /// See `TypedRouter.push`.
-  Future<T?> push<T>(TypedRoute<T> route) => _forward.navigateWithNew(
-    route,
-    (planned, pendingResult) =>
-        _planner.pushedOnto(_state, planned, pendingResult: pendingResult),
-    NavigationKind.push,
-  );
 
   /// Shows [branchType] of [tabs]: a navigation with the redirects of the
   /// branch's top route.
@@ -106,41 +99,6 @@ class StackOperations {
     _planner.poppedUntil(_state, predicate),
     steps: _redirects.toRemainingRoutes(_state),
     kind: NavigationKind.popUntil,
-  );
-
-  /// See `TypedRouter.replace`.
-  Future<T?> replace<T>(TypedRoute<T> route) => _forward.navigateWithNew(
-    route,
-    (planned, pendingResult) =>
-        _planner.withTopUpdated(_state, planned, pendingResult: pendingResult),
-    NavigationKind.replace,
-  );
-
-  /// See `TypedRouter.pushReplacement`.
-  Future<T?> pushReplacement<T>(TypedRoute<T> route) =>
-      _forward.navigateWithNew(
-        route,
-        (planned, pendingResult) => _planner.withTopReplaced(
-          _state,
-          planned,
-          pendingResult: pendingResult,
-        ),
-        NavigationKind.pushReplacement,
-      );
-
-  /// See `TypedRouter.pushAndRemoveUntil`.
-  Future<T?> pushAndRemoveUntil<T>(
-    TypedRoute<T> route,
-    RoutePredicate predicate,
-  ) => _forward.navigateWithNew(
-    route,
-    (planned, pendingResult) => _planner.pushedAfterPoppingUntil(
-      _state,
-      planned,
-      predicate,
-      pendingResult: pendingResult,
-    ),
-    NavigationKind.pushAndRemoveUntil,
   );
 
   String get _nothingToPop => _state.error == null

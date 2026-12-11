@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:typed_router/src/anchor/anchored_navigation.dart';
+import 'package:typed_router/src/anchor/anchored_navigation_scope.dart';
 import 'package:typed_router/src/page/hero_flight_scope.dart';
 import 'package:typed_router/src/page/navigator_hero_controller.dart';
 import 'package:typed_router/src/page/navigator_pages.dart';
@@ -29,6 +31,7 @@ class TypedRouterDelegate extends RouterDelegate<Object> {
     required this._recheck,
     required this._observers,
     required this._rootNavigator,
+    required this._anchored,
   });
 
   final TypedRouter _router;
@@ -38,6 +41,7 @@ class TypedRouterDelegate extends RouterDelegate<Object> {
   final StackRecheck _recheck;
   final List<NavigatorObserver> _observers;
   final RootNavigator _rootNavigator;
+  final AnchoredNavigation _anchored;
   final CurrentNavigators _currentNavigators = const CurrentNavigators();
   final RenewedPage _renewedPage = const RenewedPage();
 
@@ -63,16 +67,22 @@ class TypedRouterDelegate extends RouterDelegate<Object> {
       // same frame.
       builder: (context) => _withHeroes(
         context.getInheritedWidgetOfExactType<HeroControllerScope>(),
-        TypedRouterStateScope(
-          state: _controller.state,
-          child: Navigator(
-            key: _rootNavigator.key,
-            pages: _pages.pagesFor(
-              _controller.state,
+        // Below the redirects' context: only the navigator's widgets get a
+        // router bound to them.
+        AnchoredNavigationScope(
+          router: _router,
+          navigation: _anchored,
+          child: TypedRouterStateScope(
+            state: _controller.state,
+            child: Navigator(
+              key: _rootNavigator.key,
+              pages: _pages.pagesFor(
+                _controller.state,
+                onDidRemovePage: _removePage,
+              ),
               onDidRemovePage: _removePage,
+              observers: _observers,
             ),
-            onDidRemovePage: _removePage,
-            observers: _observers,
           ),
         ),
       ),

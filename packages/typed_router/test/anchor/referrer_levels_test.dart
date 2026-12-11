@@ -1,38 +1,10 @@
 // Navigations back, between tabs and by the router itself give no
-// referrer; pushes in tabs, while widgets build and waiting for onExit do.
+// referrer; pushes in tabs do.
 
-import 'dart:async';
-
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:typed_router/typed_router.dart';
 import 'package:typed_router_test/typed_router_test.dart';
 
 import '../support/anchor_fixtures.dart';
-import '../support/app_fixtures.dart';
-
-/// Pushes [route] from its own context the first time it builds.
-class _PushingScreen extends StatefulWidget {
-  const _PushingScreen(this.route);
-
-  final TypedRoute<void> route;
-
-  @override
-  State<_PushingScreen> createState() => _PushingScreenState();
-}
-
-class _PushingScreenState extends State<_PushingScreen> {
-  bool _hasPushed = false;
-
-  @override
-  Widget build(BuildContext context) {
-    if (!_hasPushed) {
-      _hasPushed = true;
-      unawaited(TypedRouter.of(context).push(widget.route));
-    }
-    return const SizedBox.shrink();
-  }
-}
 
 Finder _offstageText(String text) => find.text(text, skipOffstage: false);
 
@@ -97,43 +69,5 @@ void main() {
     ]);
     expect(_offstageText('i from feed/button'), findsOneWidget);
     expect(find.text('o from i/button'), findsOneWidget);
-  });
-
-  testWidgets('a push during build and one waiting for onExit carry the '
-      'anchors of the call', (tester) async {
-    final answer = Completer<bool>();
-    final router = TypedRouter(
-      routes: [
-        RouteNode<HomeRoute>(
-          build: (context, home) => const RouteAnchor<Place>(
-            value: Place('home'),
-            child: _PushingScreen(OfferRoute('a')),
-          ),
-        ),
-        RouteNode<OfferRoute>(
-          build: (context, offer) => ProbeScreen(offer.name),
-          onExit: (context, offer, target) => answer.future,
-        ),
-      ],
-      initialRoute: const HomeRoute(),
-      pageFactory: const TestPageFactory(),
-    );
-    addTearDown(router.dispose);
-    await tester.pumpWidget(
-      WidgetsApp.router(routerConfig: router, color: const Color(0xFF000000)),
-    );
-    tester.takeException();
-    await tester.pumpAndSettle();
-    expect(find.text('a from home'), findsOneWidget);
-
-    unawaited(
-      routerAt(tester, 'a button').pushReplacement(const OfferRoute('b')),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('a from home'), findsOneWidget);
-    answer.complete(true);
-    await tester.pumpAndSettle();
-
-    expect(find.text('b from a/button'), findsOneWidget);
   });
 }

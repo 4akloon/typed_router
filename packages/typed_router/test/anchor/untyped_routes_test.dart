@@ -1,6 +1,7 @@
 // Routes the router does not build: Flutter's dialogs and sheets carry the
-// anchors of their context as referrers; a page route pushed through the
-// Navigator gets none, as Flutter gives it no context.
+// anchors of their context as referrers, and a push from a dialog its own
+// anchors; a page route pushed through the Navigator gets none, as Flutter
+// gives it no context.
 
 import 'dart:async';
 
@@ -77,5 +78,42 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('page at null from null'), findsOneWidget);
+  });
+
+  testWidgets("a push from a dialog gives the dialog's anchors, not its "
+      'referrer', (tester) async {
+    final button = await _homeButton(tester);
+    unawaited(
+      showDialog<void>(
+        context: button,
+        builder: (context) => const Column(
+          children: [
+            _RouteContent('dialog'),
+            Text('bare dialog button'),
+            RouteAnchor<Place>(
+              value: Place('dialog'),
+              child: Text('dialog button'),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('dialog at null from home/button'), findsOneWidget);
+
+    await pushFrom(tester, 'bare dialog', const OfferRoute('first'));
+    final dialogButton = find.text('dialog button', skipOffstage: false);
+    unawaited(
+      TypedRouter.of(
+        tester.element(dialogButton),
+      ).push(const OfferRoute('second')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('first from nowhere', skipOffstage: false),
+      findsOneWidget,
+    );
+    expect(find.text('second from dialog'), findsOneWidget);
   });
 }

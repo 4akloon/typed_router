@@ -110,15 +110,26 @@ void main() {
     addTearDown(router.dispose);
     await pumpWidgetsRouter(tester, router);
 
+    unawaited(router.push(const OfferRoute('plain')));
+    await tester.pumpAndSettle();
+    final plain = pageFactory.requests.last;
+    router.pop();
+    await tester.pumpAndSettle();
     await pushFrom(tester, 'home', const OfferRoute('o'));
 
-    final request = pageFactory.requests.last;
+    final anchored = pageFactory.requests.last;
     final page = pageShowing(tester, 'o from home/button') as Page<Object?>?;
-    expect(request.name, 'offer');
-    expect(page?.key, request.key);
+    expect(page?.key, anchored.key);
+    expect(anchored.key.runtimeType, plain.key.runtimeType);
+    expect([plain.name, anchored.name], ['offer', 'offer']);
+    Finder referrersIn(PageRequest request) => find.descendant(
+      of: find.byWidget(request.child),
+      matching: find.byType(RouteReferrer<Place>),
+    );
+    expect(referrersIn(anchored), findsOneWidget);
     expect(
       find.descendant(
-        of: find.byWidget(request.child),
+        of: referrersIn(anchored),
         matching: find.text('o from home/button'),
       ),
       findsOneWidget,

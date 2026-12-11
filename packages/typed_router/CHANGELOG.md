@@ -18,6 +18,9 @@
   app's own router in a `TypedRouterScope` still comes back as it is.
   **Migration:** a test that checks `same(router)` checks `equals(router)`;
   code that compares routers with `identical` compares them with `==`.
+- **Breaking:** `TypedRouter` has a new member, `anchoredAt`. **Migration:**
+  a class of the app's own that `implements TypedRouter` without `Fake`
+  implements it (returning itself, or a view that carries the value).
 
 ## 0.10.0 - 2026-12-01
 

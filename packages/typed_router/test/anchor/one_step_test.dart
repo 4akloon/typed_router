@@ -10,7 +10,6 @@ import 'package:typed_router/typed_router.dart';
 
 import '../support/anchor_fixtures.dart';
 import '../support/app_fixtures.dart';
-import '../support/material_page_factory.dart';
 
 /// A screen without anchors: shows its referrer and a button.
 class _BareScreen extends StatelessWidget {
@@ -124,42 +123,5 @@ void main() {
 
     expect(find.text('home button', skipOffstage: false), findsNothing);
     expect(find.text('b from home'), findsOneWidget);
-  });
-
-  testWidgets("a push from a dialog gives the dialog's anchors, not its "
-      'referrer', (tester) async {
-    await _pumpApp(tester, pageFactory: const MaterialPageFactory());
-    unawaited(
-      showDialog<void>(
-        context: tester.element(find.text('home button')),
-        builder: (context) => Column(
-          children: [
-            Text('dialog from ${RouteReferrer.maybeOf<Place>(context)}'),
-            const Text('bare dialog button'),
-            const RouteAnchor<Place>(
-              value: Place('dialog'),
-              child: Text('dialog button'),
-            ),
-          ],
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('dialog from home'), findsOneWidget);
-
-    await pushFrom(tester, 'bare dialog', const OfferRoute('first'));
-    final dialogButton = find.text('dialog button', skipOffstage: false);
-    unawaited(
-      TypedRouter.of(tester.element(dialogButton)).push(
-        const OfferRoute('second'),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(
-      find.text('first from nowhere', skipOffstage: false),
-      findsOneWidget,
-    );
-    expect(find.text('second from dialog'), findsOneWidget);
   });
 }

@@ -183,3 +183,19 @@ testWidgets('the button opens the rooms', (tester) async {
 
 `TypedRouter.of(context)` finds the fake. `TypedRouterState.of(context)`
 reads the fake's `state` once and does not rebuild when it changes.
+
+## A screen opened from a place
+
+A screen that reads its `RouteReferrer` is tested alone by putting one
+up above it:
+
+```dart
+await tester.pumpWidget(
+  const MaterialApp(
+    home: RouteReferrer<Place>(
+      value: Place(page: 'home', element: 'create'),
+      child: EditorScreen(),
+    ),
+  ),
+);
+```

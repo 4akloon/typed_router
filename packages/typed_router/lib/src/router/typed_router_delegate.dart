@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:typed_router/src/anchor/anchored_navigation.dart';
+import 'package:typed_router/src/anchor/anchored_navigation_scope.dart';
 import 'package:typed_router/src/page/hero_flight_scope.dart';
 import 'package:typed_router/src/page/navigator_hero_controller.dart';
 import 'package:typed_router/src/page/navigator_pages.dart';
@@ -7,11 +9,11 @@ import 'package:typed_router/src/redirect/redirect_scope.dart';
 import 'package:typed_router/src/redirect/router_mount.dart';
 import 'package:typed_router/src/redirect/stack_recheck.dart';
 import 'package:typed_router/src/router/current_navigators.dart';
+import 'package:typed_router/src/router/only_page_pop.dart';
 import 'package:typed_router/src/router/root_navigator.dart';
 import 'package:typed_router/src/router/typed_router.dart';
 import 'package:typed_router/src/router/typed_router_scope.dart';
 import 'package:typed_router/src/router/typed_router_state_scope.dart';
-import 'package:typed_router/src/state/renewed_page.dart';
 import 'package:typed_router/src/transaction/navigation_controller.dart';
 
 /// Shows the router's state in the root navigator and brings back the
@@ -29,6 +31,8 @@ class TypedRouterDelegate extends RouterDelegate<Object> {
     required this._recheck,
     required this._observers,
     required this._rootNavigator,
+    required this._anchored,
+    required this._onlyPagePop,
   });
 
   final TypedRouter _router;
@@ -38,8 +42,9 @@ class TypedRouterDelegate extends RouterDelegate<Object> {
   final StackRecheck _recheck;
   final List<NavigatorObserver> _observers;
   final RootNavigator _rootNavigator;
+  final AnchoredNavigation _anchored;
   final CurrentNavigators _currentNavigators = const CurrentNavigators();
-  final RenewedPage _renewedPage = const RenewedPage();
+  final OnlyPagePop _onlyPagePop;
 
   /// The root navigator, or `null` while it is not mounted.
   NavigatorState? get navigator => _rootNavigator.current;
@@ -63,16 +68,22 @@ class TypedRouterDelegate extends RouterDelegate<Object> {
       // same frame.
       builder: (context) => _withHeroes(
         context.getInheritedWidgetOfExactType<HeroControllerScope>(),
-        TypedRouterStateScope(
-          state: _controller.state,
-          child: Navigator(
-            key: _rootNavigator.key,
-            pages: _pages.pagesFor(
-              _controller.state,
+        // Below the redirects' context: only the navigator's widgets get a
+        // router bound to them.
+        AnchoredNavigationScope(
+          router: _router,
+          navigation: _anchored,
+          child: TypedRouterStateScope(
+            state: _controller.state,
+            child: Navigator(
+              key: _rootNavigator.key,
+              pages: _pages.pagesFor(
+                _controller.state,
+                onDidRemovePage: _removePage,
+              ),
               onDidRemovePage: _removePage,
+              observers: _observers,
             ),
-            onDidRemovePage: _removePage,
-            observers: _observers,
           ),
         ),
       ),
@@ -94,20 +105,21 @@ class TypedRouterDelegate extends RouterDelegate<Object> {
       );
 
   /// A page some navigator popped by itself (back in an app bar, a swipe, a
-  /// predictive back gesture, `Navigator.pop`):; in a shell's or a branch's
-  /// navigator. A page in a branch not on screen leaves its kept stack. A pop
-  /// that would leave nothing on screen brings the page back, made anew. After
-  /// dispose the router no longer answers for the screen.
+  /// predictive back gesture, `Navigator.pop`), in a shell's or a branch's
+  /// navigator too. A page in a branch not on screen leaves its kept stack. A
+  /// pop that would leave nothing on screen is reported in debug and brings
+  /// the page back, made anew ([OnlyPagePop]). After dispose the router no
+  /// longer answers for the screen.
   void _removePage(Page<Object?> page) {
     if (_controller.isDisposed) return;
     final state = _controller.state;
     final removed = _pages.entriesOf(page, state);
     if (removed.isEmpty) return;
-    _controller.applyExternalChange(
-      state.entries.every(removed.contains)
-          ? _renewedPage.renewing(state, page.key, removed)
-          : state.withoutEntries(removed),
-    );
+    if (state.entries.every(removed.contains)) {
+      _onlyPagePop.keep(state, page, removed);
+    } else {
+      _controller.applyExternalChange(state.withoutEntries(removed));
+    }
   }
 
   /// The system back button: `maybePop` on the current navigators, the deepest

@@ -47,12 +47,15 @@ void main() {
   });
 
   testWidgets('TypedRouter.of finds the router from a screen and from a '
-      'dialog', (tester) async {
+      'dialog, bound to the context: equal, not identical', (tester) async {
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await showDialogFrom(tester, router);
 
-    expect(TypedRouter.of(tester.element(find.text('Rooms'))), same(router));
-    expect(TypedRouter.of(tester.element(find.text('Dialog'))), same(router));
+    final fromScreen = TypedRouter.of(tester.element(find.text('Rooms')));
+    final fromDialog = TypedRouter.of(tester.element(find.text('Dialog')));
+    expect(fromScreen, equals(router));
+    expect(fromDialog, equals(router));
+    expect(fromScreen, isNot(same(router)));
   });
 
   testWidgets('TypedRouter.of without a router above throws a FlutterError', (

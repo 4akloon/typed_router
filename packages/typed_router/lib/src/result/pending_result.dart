@@ -40,6 +40,10 @@ class PendingResult<T> {
     if (result case final T typed) _result = typed;
   }
 
+  /// Drops a recorded result: the push completes with `null` unless
+  /// another one is recorded.
+  void drop() => _result = null;
+
   /// Completes the future with the recorded result, or `null`. Later calls
   /// do nothing.
   void complete() {

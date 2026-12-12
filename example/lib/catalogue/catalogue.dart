@@ -8,6 +8,7 @@ import 'package:typed_router_example/scenarios/observers_scenario.dart';
 import 'package:typed_router_example/scenarios/page_factories_scenario.dart';
 import 'package:typed_router_example/scenarios/predictive_back_scenario.dart';
 import 'package:typed_router_example/scenarios/redirect_error_scenario.dart';
+import 'package:typed_router_example/scenarios/route_anchor_scenario.dart';
 import 'package:typed_router_example/scenarios/shell_scenario.dart';
 import 'package:typed_router_example/scenarios/sign_in_guard_scenario.dart';
 import 'package:typed_router_example/scenarios/stack_operations_scenario.dart';
@@ -25,6 +26,7 @@ const List<ScenarioSection> catalogue = [
       typedResultsScenario,
       stackOperationsScenario,
       initialRouteScenario,
+      routeAnchorScenario,
     ],
   ),
   ScenarioSection(

@@ -6,7 +6,10 @@ Operations live on the router. From a widget:
 final router = TypedRouter.of(context);
 ```
 
-`TypedRouter.of` does not make the widget rebuild on navigation. Code
+`TypedRouter.of` does not make the widget rebuild on navigation. It
+returns the router bound to `context`: equal to the router, not
+identical, so a route it opens can tell where it was opened from (see
+[Where a route was opened from](#where-a-route-was-opened-from)). Code
 outside the widget tree (a view model, a notification handler) uses the
 router instance it was given.
 
@@ -170,12 +173,78 @@ WidgetsBinding.instance.addPostFrameCallback(
   inside it. Inside the shell, `Navigator.of(context)` is that navigator
   already.
 
+## Where a route was opened from
+
+Mark a place in the UI (a page, a section, a button) with a
+`RouteAnchor`; the route opened from below it reads the mark as its
+`RouteReferrer`. The value is a type of the app's own, with `==` and
+`hashCode`:
+
+```dart
+RouteAnchor<Place>(
+  value: const Place(page: 'home', element: 'create'),
+  child: CreateButton(), // TypedRouter.of(context).push(const EditorRoute())
+)
+
+// Anywhere on the editor:
+RouteAnchor.maybeOf<Place>(context);   // where the user is: the editor's own anchor
+RouteReferrer.maybeOf<Place>(context); // where it was opened from: home / create
+```
+
+- **A context below the anchor.** As with `Theme`, the widget that builds
+  a `RouteAnchor` does not see it: navigate from a widget below it (or
+  through a `Builder`), or anchor the screen in its node's `build`.
+- **What carries it.** `go`, `push`, `replace`, `pushReplacement` and
+  `pushAndRemoveUntil` of `TypedRouter.of(context)` take the nearest
+  anchor of each type above `context`, read at the call; the route they
+  open gets them, and only that route: not the ancestors `go` builds,
+  not the entries `go` keeps (they keep their own). A redirect's target
+  gets them. Flutter's `showDialog`, `showModalBottomSheet` and
+  `showMenu` carry them too, as they carry the theme.
+- **One step.** A route does not pass its referrer on: a route opened
+  from the editor gets the editor's anchors. To pass it on, the editor
+  anchors itself with it:
+
+  ```dart
+  RouteAnchor<Place>(
+    value: RouteReferrer.maybeOf<Place>(context) ?? const Place(page: 'editor'),
+    child: editor,
+  )
+  ```
+- **Without a context** (a link, a notification), give the value:
+  `router.anchoredAt(const Place(page: 'link')).push(const OfferRoute())`.
+  It chains for more types, wins over an anchor of its type, and leaves
+  `router` itself as it was.
+- **What gets none.** A navigation on the router instance; `pop`,
+  `popUntil`, back, `goBranch`, `resetBranch` and `refresh`;
+  `MaterialPageRoute`, `CupertinoPageRoute`, `PageRouteBuilder` and the
+  Cupertino popups, which Flutter gives no context (a route of the app's
+  own carries them: see the README's recipe). An anchor above the root
+  navigator (around `MaterialApp`) is seen on every page and is never a
+  referrer.
+- **A place, not data.** A deep link to the same route shows the same
+  screen without a referrer: what the screen needs belongs in the route.
+
 ## Native `Navigator` calls
 
 The router follows the navigator:
 
 - `Navigator.pop(context, result)` on a router page pops its entry and
   completes its push with `result`.
+- `Navigator.pop(context)` that would leave the router no page (on the
+  only root page, on the only page inside a shell that is the only root
+  page, on the root of a tab when the tabs are the only root page, or on
+  that tabs page) is an error of the app: `Navigator` and go_router fail
+  an assertion there. The router reports it in debug (to
+  `FlutterError.reportError` and as a `LastPagePopWarning` to its
+  observers) and keeps the page, made anew: its screen's state starts
+  over, it keeps where it was opened from, and the push awaiting it keeps
+  waiting without the popped result. A tabs page made anew starts its
+  tabs not on screen over. Use `Navigator.maybePop`, or check
+  `Navigator.canPop` first. `Navigator.pushReplacement` of that page with
+  a route without a page is the same error, reported as a replacement:
+  the page stays and the new route is closed, its push completing with
+  `null`; push the route over the page instead.
 - `Navigator.maybePop`, `PopScope`, back buttons in app bars and the iOS
   swipe work as with plain `Navigator` pages.
 - `showDialog`, `showModalBottomSheet` and `Navigator.push` of a

@@ -241,7 +241,10 @@ The router follows the navigator:
   over, it keeps where it was opened from, and the push awaiting it keeps
   waiting without the popped result. A tabs page made anew starts its
   tabs not on screen over. Use `Navigator.maybePop`, or check
-  `Navigator.canPop` first.
+  `Navigator.canPop` first. `Navigator.pushReplacement` of that page with
+  a route without a page is the same error, reported as a replacement:
+  the page stays and the new route is closed, its push completing with
+  `null`; push the route over the page instead.
 - `Navigator.maybePop`, `PopScope`, back buttons in app bars and the iOS
   swipe work as with plain `Navigator` pages.
 - `showDialog`, `showModalBottomSheet` and `Navigator.push` of a

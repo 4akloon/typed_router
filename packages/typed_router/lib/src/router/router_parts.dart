@@ -19,6 +19,7 @@ import 'package:typed_router/src/redirect/stack_recheck.dart';
 import 'package:typed_router/src/result/result_completion.dart';
 import 'package:typed_router/src/route/typed_route.dart';
 import 'package:typed_router/src/router/only_page_pop.dart';
+import 'package:typed_router/src/router/only_page_replacement.dart';
 import 'package:typed_router/src/router/root_navigator.dart';
 import 'package:typed_router/src/tabs/tabs_switching.dart';
 import 'package:typed_router/src/transaction/build_phase_navigation.dart';
@@ -87,6 +88,7 @@ class RouterParts {
     final confirmed = ConfirmedNavigation(controller, exitQuestions, recheck);
     operations = StackOperations(controller, confirmed, planner, redirects);
     final buildPhase = BuildPhaseNavigation(framePhase, controller, observing);
+    final replacement = OnlyPageReplacement(framePhase);
     return RouterParts._(
       controller: controller,
       operations: operations,
@@ -109,7 +111,7 @@ class RouterParts {
         buildPhase,
         rootNavigator,
       ),
-      onlyPagePop: OnlyPagePop(controller, observing),
+      onlyPagePop: OnlyPagePop(controller, observing, replacement),
     );
   }
 

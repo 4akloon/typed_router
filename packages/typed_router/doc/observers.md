@@ -93,8 +93,9 @@ router = TypedRouter(
 - **`didWarn(warning)`** comes in debug builds only: a navigation asked for
   while widgets build, a `RouteNode` without a name (when the router is
   built), a closure, `List`, `Set` or `Map` among a route's `fields` (once
-  per route type), a `Navigator.pop` of the router's last page
-  (`LastPagePopWarning`). Release builds skip the checks.
+  per route type), a `Navigator.pop` of the router's last page, or its
+  replacement with a route without a page (`LastPagePopWarning`). Release
+  builds skip the checks.
 
 An observer that throws is reported, and the others and the listeners
 still hear. An observer may navigate, as a listener may: `didFail` can go

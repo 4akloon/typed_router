@@ -107,10 +107,13 @@ class FieldWithoutValueEqualityWarning extends RouterWarning {
       '(${value.runtimeType}) has no value equality; keep it out of fields.';
 }
 
-/// A navigator popped the router's only page by itself
-/// (`Navigator.pop(context)` on it), which would leave no page: an error
-/// of the app. The page stays, made anew, and the push awaiting it keeps
-/// waiting. Use `Navigator.maybePop`, or check `Navigator.canPop` first.
+/// A navigator removed the router's only page by itself
+/// (`Navigator.pop(context)` on it, or `Navigator.pushReplacement` with a
+/// route without a page), which would leave no page: an error of the app.
+/// The page stays, made anew, and the push awaiting it keeps waiting; a
+/// replacing route is closed. Use `Navigator.maybePop`, or check
+/// `Navigator.canPop` first; push a route over the page instead of
+/// replacing it.
 ///
 /// {@category observers}
 class LastPagePopWarning extends RouterWarning {
@@ -133,6 +136,7 @@ class LastPagePopWarning extends RouterWarning {
 
   @override
   String toString() =>
-      'LastPagePopWarning: a navigator popped the last page, showing $route; '
+      'LastPagePopWarning: a navigator removed the last page, showing $route '
+      '(a pop, or a replacement with a route without a page); '
       'use Navigator.maybePop, or check Navigator.canPop first.';
 }

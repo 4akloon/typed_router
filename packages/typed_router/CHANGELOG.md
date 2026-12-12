@@ -25,8 +25,12 @@
   assertion there. The page still stays, made anew; it keeps its referrer
   (`RouteReferrer`), and the push awaiting it keeps waiting instead of
   completing with the popped result. The kept stacks of tabs not on
-  screen are still lost when such a tabs page is popped. **Migration:**
-  use `Navigator.maybePop`, or check `Navigator.canPop` before popping.
+  screen are still lost when such a tabs page is popped. A
+  `Navigator.pushReplacement` of that page with a route without a page is
+  the same error, reported as a replacement: the page stays and the new
+  route is closed, its push completing with `null`. **Migration:** use `Navigator.maybePop`, or check
+  `Navigator.canPop` before popping; push a route over the page instead
+  of replacing it.
 - **Breaking:** `RouterWarning` is sealed and has a new subtype,
   `LastPagePopWarning`. **Migration:** an exhaustive `switch` over a
   warning adds a case for it, or a wildcard.

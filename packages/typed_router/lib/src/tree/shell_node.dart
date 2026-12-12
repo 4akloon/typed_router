@@ -71,7 +71,7 @@ class ShellNode<P> extends TreeNode<P> {
   /// Sends a navigation elsewhere before it shows a route of this shell's
   /// subtree; runs before the redirects of the nodes below, like
   /// [RouteNode.redirect]. The shell has no route, so it gets the target
-  /// only.
+  /// only, and one check asks it once, however many pages stand in it.
   final TypedRoute<Object?>? Function(
     BuildContext context,
     TypedRouterState target,

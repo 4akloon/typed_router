@@ -90,7 +90,11 @@ router = TypedRouter(
   stack. A redirect has the kind of the operation it redirected.
   `kind.isReturn` is true for `pop`, `popUntil` and `back`. It comes before
   the router's listeners hear, and `router.state` is already `next`; a
-  change made while widgets build comes after the frame.
+  change made while widgets build comes after the frame. A change that
+  only gives the pages equal routes anew (`go` to an equal route, a
+  re-check that keeps every route) is no navigation: the listeners hear it,
+  so the screens get the new value, and `didNavigate` does not come.
+  `pushReplacement` with an equal route is a navigation.
 - **`didFail(failure)`** comes when a navigation fails and the state stays:
   a `RedirectFailure` (a redirect threw, or a `RedirectChainError`) or an
   `ExitFailure` (an `onExit` threw). The error still goes to

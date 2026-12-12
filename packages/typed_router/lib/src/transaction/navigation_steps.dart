@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:typed_router/src/observer/navigation_kind.dart';
 import 'package:typed_router/src/observer/router_observers.dart';
 import 'package:typed_router/src/state/typed_router_state.dart';
@@ -18,19 +19,22 @@ class NavigationSteps {
 
   /// Runs [candidate], a navigation by [kind] from [current], through
   /// [steps]: [TransactionPlanned] with the state they settle on, or
-  /// [TransactionFailed]. In debug, a step that navigates fails with an
-  /// [AssertionError].
+  /// [TransactionFailed]. A step that navigates throws [FlutterError], which
+  /// fails it.
   TransactionOutcome planned(
     TypedRouterState current,
     TypedRouterState candidate,
     List<NavigationStep> steps,
     NavigationKind kind,
   ) {
-    assert(
-      !_transaction.isRunning,
-      'A navigation step navigated. Return the target state from the step '
-      'instead of calling the router.',
-    );
+    // A real check, not an assert: in release the navigation would run the
+    // same step again, which navigates again, without end.
+    if (_transaction.isRunning) {
+      throw FlutterError(
+        'A navigation step navigated. Return the target state from the step '
+        'instead of calling the router.',
+      );
+    }
     try {
       return TransactionPlanned(_transaction.run(current, candidate, steps));
     } catch (error, stackTrace) {

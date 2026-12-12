@@ -41,8 +41,10 @@ class TypedRouterState {
 
   /// The state of the router above [context], which rebuilds on every
   /// navigation, as with `ModalRoute.of`: for a screen showing the state, a
-  /// list highlighting the item opened from it. Throws [FlutterError] without a
-  /// router above.
+  /// list highlighting the item opened from it. A page that left the state
+  /// and still animates out reads the last state it was in, so its screen
+  /// does not rebuild for a stack without it. Throws [FlutterError] without
+  /// a router above.
   static TypedRouterState of(BuildContext context) =>
       TypedRouterStateScope.stateOf(context);
 

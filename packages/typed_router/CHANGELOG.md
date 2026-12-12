@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.11.0 - 2026-12-12
 
 - The README and the API docs no longer mark the package as experimental.
 - **Fixed:** `router.pop(result)` of the only page of a shell or a tab

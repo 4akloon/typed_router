@@ -24,6 +24,13 @@ class LogObserver extends NavigatorObserver {
       events.add('pop ${_name(route)}');
 }
 
+/// Hears removals too: `remove user`, `remove pageless`.
+class RemovalLog extends LogObserver {
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      events.add('remove ${_name(route)}');
+}
+
 /// A router over [routes] with [observer], in a WidgetsApp; disposed when
 /// the test ends.
 Future<TypedRouter> pumpObserved(

@@ -7,6 +7,7 @@ import 'package:typed_router/src/exit/last_page_exit.dart';
 import 'package:typed_router/src/observer/router_observers.dart';
 import 'package:typed_router/src/observer/typed_router_observer.dart';
 import 'package:typed_router/src/operation/navigation_planner.dart';
+import 'package:typed_router/src/operation/pop_until_dialogs.dart';
 import 'package:typed_router/src/operation/stack_operations.dart';
 import 'package:typed_router/src/page/navigator_observers.dart';
 import 'package:typed_router/src/page/navigator_pages.dart';
@@ -86,7 +87,13 @@ class RouterParts {
     );
     final recheck = StackRecheck(controller, planner, redirects);
     final confirmed = ConfirmedNavigation(controller, exitQuestions, recheck);
-    operations = StackOperations(controller, confirmed, planner, redirects);
+    operations = StackOperations(
+      controller,
+      confirmed,
+      planner,
+      redirects,
+      PopUntilDialogs(framePhase, rootNavigator, controller),
+    );
     final buildPhase = BuildPhaseNavigation(framePhase, controller, observing);
     final replacement = OnlyPageReplacement(framePhase);
     return RouterParts._(

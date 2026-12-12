@@ -20,23 +20,44 @@
   code that compares routers with `identical` compares them with `==`.
 - **Behaviour change:** `Navigator.pop(context)` on the only page of a
   navigator, which would leave it empty, is reported as an error in debug
-  (through `FlutterError.reportError`, and to `TypedRouterObserver.didWarn`
-  as the new `LastPagePopWarning`), as `Navigator` and go_router fail an
-  assertion there. The page still stays, made anew; it keeps its referrer
+  (through `FlutterError.reportError`, and to `TypedRouterObserver.didWarn` as
+  the new `LastPagePopWarning`), as `Navigator` and go_router fail an assertion
+  there. The page still stays, made anew; it keeps its referrer
   (`RouteReferrer`), and the push awaiting it keeps waiting instead of
-  completing with the popped result. The kept stacks of tabs not on
-  screen are still lost when such a tabs page is popped. A
-  `Navigator.pushReplacement` of that page with a route without a page is
-  the same error, reported as a replacement: the page stays and the new
-  route is closed, its push completing with `null`. **Migration:** use `Navigator.maybePop`, or check
-  `Navigator.canPop` before popping; push a route over the page instead
-  of replacing it.
+  completing with the popped result. The kept stacks of tabs not on screen are
+  still lost when such a tabs page is popped. A `Navigator.pushReplacement` of
+  that page with a route without a page is the same error, reported as a
+  replacement: the page stays and the new route is closed, its push completing
+  with `null`. **Migration:** use `Navigator.maybePop`, or check
+  `Navigator.canPop` before popping; push a route over the page instead of
+  replacing it.
 - **Breaking:** `RouterWarning` is sealed and has a new subtype,
   `LastPagePopWarning`. **Migration:** an exhaustive `switch` over a
   warning adds a case for it, or a wildcard.
 - **Breaking:** `TypedRouter` has a new member, `anchoredAt`. **Migration:**
   a class of the app's own that `implements TypedRouter` without `Fake`
   implements it (returning itself, or a view that carries the value).
+- **Fixed:** `router.popUntil` closes the dialogs and other routes without a
+  page above the page it keeps, in its navigator and the router's navigators
+  around it, as `Navigator.popUntil` does; observers hear them popped. Before, a
+  dialog above a page that stayed was left open. When `onExit` refuses, nothing
+  closes; a dialog the app shows right after `popUntil` stays.
+- **Fixed:** a page that animates out reads the last state it was in through
+  `TypedRouterState.of`, so its screen no longer rebuilds for a stack
+  without it.
+- **Fixed:** navigating from inside `onExit` or a redirect fails in release
+  builds too, with a `FlutterError` reported as the hook's failure; before, only
+  debug caught it, and release could ask the same hook again without end.
+- **Behaviour change:** a change that only gives the pages equal routes
+  anew (`go` to an equal route) no longer reaches
+  `TypedRouterObserver.didNavigate`; the router's listeners still hear it.
+  `pushReplacement` with an equal route is still reported. **Migration:**
+  none, unless an observer counted such calls.
+- **Behaviour change:** one check runs each redirect once for each route
+  value: a parent that several pages on the stack share is asked once, and
+  a shell's or tabs' redirect once, however many pages stand in it.
+  **Migration:** none; a redirect with a side effect (a log) now runs it
+  once.
 
 ## 0.10.0 - 2026-12-01
 

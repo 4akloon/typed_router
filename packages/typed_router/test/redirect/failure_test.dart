@@ -109,7 +109,7 @@ void main() {
     expect(find.text('Step 1'), findsOneWidget);
   });
 
-  testWidgets('navigating from inside a redirect fails in debug', (
+  testWidgets('navigating from inside a redirect throws FlutterError', (
     tester,
   ) async {
     late final TypedRouter router;
@@ -123,7 +123,7 @@ void main() {
 
     router.go(const StepRoute(0));
 
-    expect(tester.takeException(), isA<AssertionError>());
+    expect(tester.takeException(), isA<FlutterError>());
     expect(router.state.routes, const [HomeRoute()]);
   });
 }

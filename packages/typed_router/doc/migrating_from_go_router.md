@@ -352,7 +352,8 @@ the models differ, the difference is named here:
   bar) stays on the last `go`, under every `push` since; `router.state.top`
   is the page on top, as `GoRouter.state` after a push.
 - **`TypedRouterState.of(context)` is the whole router's state,** not the
-  state of the page that asks, as `GoRouterState.of` is.
+  state of the page that asks, as `GoRouterState.of` is. A page that left
+  reads the last state it was in while it animates out.
 - **`router.state` exists before the router is shown:** the initial route,
   before redirects. The redirects check it when the router is shown.
 - **Redirects do not run on `pop`.** go_router runs them again on

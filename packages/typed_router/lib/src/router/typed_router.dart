@@ -287,6 +287,10 @@ class TypedRouter implements RouterConfig<Object>, Listenable {
 
   /// Removes entries from the top until [predicate] holds for the top
   /// route; throws [StateError] and changes nothing when none matches.
+  /// Like `Navigator.popUntil`, it closes the routes without a page
+  /// (dialogs, sheets, routes pushed with `Navigator.push`) above the page
+  /// it keeps, in its navigator and the ones around it; observers hear them
+  /// popped. When `onExit` refuses, nothing closes.
   void popUntil(bool Function(TypedRoute<Object?> route) predicate) =>
       _buildPhase.run(
         NavigationKind.popUntil,

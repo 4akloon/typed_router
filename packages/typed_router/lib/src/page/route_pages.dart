@@ -5,6 +5,7 @@ import 'package:typed_router/src/exit/last_page_exit.dart';
 import 'package:typed_router/src/page/on_screen_gate.dart';
 import 'package:typed_router/src/page/page_factory.dart';
 import 'package:typed_router/src/page/page_request.dart';
+import 'package:typed_router/src/page/page_state_scope.dart';
 import 'package:typed_router/src/route/typed_route.dart';
 import 'package:typed_router/src/state/navigation_entry.dart';
 import 'package:typed_router/src/tree/route_tree.dart';
@@ -46,12 +47,15 @@ class RoutePages {
       child: entry.anchors.wrap(
         KeyedSubtree(
           key: entry.screenKey,
-          child: OnScreenGate(
+          child: PageStateScope(
             entry: entry,
-            child: _withExitGate(
-              node,
-              entry,
-              Builder(builder: (context) => node.buildScreen(context, route)),
+            child: OnScreenGate(
+              entry: entry,
+              child: _withExitGate(
+                node,
+                entry,
+                Builder(builder: (context) => node.buildScreen(context, route)),
+              ),
             ),
           ),
         ),

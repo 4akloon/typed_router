@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:typed_router/src/exit/exit_questions.dart';
 import 'package:typed_router/src/observer/navigation_kind.dart';
 import 'package:typed_router/src/redirect/stack_recheck.dart';
@@ -38,8 +39,8 @@ class ConfirmedNavigation {
   /// controller commits it, a pop keeps its result and commits it, or takes
   /// the page off through its navigator.
   ///
-  /// In debug, navigating from inside an `onExit` call fails with an
-  /// [AssertionError].
+  /// Navigating from inside an `onExit` call throws [FlutterError], which
+  /// the call reports as the hook's failure.
   void navigate(
     TypedRouterState candidate, {
     List<NavigationStep> steps = const [],
@@ -47,11 +48,14 @@ class ConfirmedNavigation {
     void Function()? afterwards,
     void Function(TypedRouterState target)? commit,
   }) {
-    assert(
-      !_questions.isAsking,
-      'onExit navigated. Return false and navigate after it, or navigate '
-      'after an await.',
-    );
+    // A real check, not an assert: in release the navigation would ask the
+    // same onExit again, which navigates again, without end.
+    if (_questions.isAsking) {
+      throw FlutterError(
+        'onExit navigated. Return false and navigate after it, or navigate '
+        'after an await.',
+      );
+    }
     final current = _controller.state;
     final outcome = _controller.planned(candidate, steps: steps, kind: kind);
     if (outcome is! TransactionPlanned) return afterwards?.call();

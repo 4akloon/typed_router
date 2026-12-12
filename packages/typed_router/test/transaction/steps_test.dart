@@ -1,5 +1,6 @@
 // Steps, failures and forbidden calls.
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:typed_router/src/transaction/navigation_controller.dart';
 import 'package:typed_router/src/transaction/transaction_outcome.dart';
@@ -64,7 +65,7 @@ void main() {
     expect(reportedErrors.details.single.exception, isA<StateError>());
   });
 
-  test('navigating from inside a step fails in debug', () {
+  test('navigating from inside a step throws FlutterError', () {
     final step = NavigatingStep();
     final controller = controllerAtRooms();
     step.controller = controller;
@@ -72,7 +73,7 @@ void main() {
     final outcome = controller.navigate(stateOf([rooms, room7]), steps: [step]);
 
     expect(outcome, isA<TransactionFailed>());
-    expect(reportedErrors.details.single.exception, isA<AssertionError>());
+    expect(reportedErrors.details.single.exception, isA<FlutterError>());
   });
 }
 

@@ -9,6 +9,9 @@ import 'package:typed_router/src/tree/tree_node.dart';
 sealed class Nesting {
   const Nesting();
 
+  /// The shell or tabs node; its redirect guards every nesting of it.
+  TreeNode<Object?> get node;
+
   /// Runs the level's redirect for [target]; `null` lets it through.
   TypedRoute<Object?>? redirectFor(
     BuildContext context,
@@ -22,6 +25,7 @@ class ShellNesting extends Nesting {
   const ShellNesting(this.node);
 
   /// The shell.
+  @override
   final ShellNode<Object?> node;
 
   @override
@@ -47,6 +51,7 @@ class BranchNesting extends Nesting {
   const BranchNesting(this.node, this.branch);
 
   /// The tabs node.
+  @override
   final StatefulShellNode node;
 
   /// The type naming the branch.

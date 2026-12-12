@@ -1,4 +1,9 @@
 import 'package:flutter/widgets.dart';
+import 'package:typed_router/src/anchor/anchored_navigation.dart';
+import 'package:typed_router/src/anchor/anchored_navigation_scope.dart';
+import 'package:typed_router/src/anchor/anchored_router.dart';
+import 'package:typed_router/src/anchor/captured_anchors.dart';
+import 'package:typed_router/src/anchor/route_anchor.dart';
 import 'package:typed_router/src/exit/confirmed_navigation.dart';
 import 'package:typed_router/src/observer/navigation_kind.dart';
 import 'package:typed_router/src/observer/typed_router_observer.dart';
@@ -9,6 +14,7 @@ import 'package:typed_router/src/page/page_factory.dart';
 import 'package:typed_router/src/redirect/router_mount.dart';
 import 'package:typed_router/src/redirect/stack_recheck.dart';
 import 'package:typed_router/src/route/typed_route.dart';
+import 'package:typed_router/src/router/only_page_pop.dart';
 import 'package:typed_router/src/router/page_pop.dart';
 import 'package:typed_router/src/router/root_navigator.dart';
 import 'package:typed_router/src/router/router_parts.dart';
@@ -159,7 +165,9 @@ class TypedRouter implements RouterConfig<Object>, Listenable {
       _rootNavigator = parts.rootNavigator,
       _tree = parts.tree,
       _confirmed = parts.confirmed,
-      _buildPhase = parts.buildPhase {
+      _buildPhase = parts.buildPhase,
+      _anchored = parts.anchored,
+      _onlyPagePop = parts.onlyPagePop {
     _refreshListenable?.addListener(refresh);
   }
 
@@ -173,6 +181,8 @@ class TypedRouter implements RouterConfig<Object>, Listenable {
   final RootNavigator _rootNavigator;
   final RouteTree _tree;
   final ConfirmedNavigation _confirmed;
+  final AnchoredNavigation _anchored;
+  final OnlyPagePop _onlyPagePop;
   final BuildPhaseNavigation _buildPhase;
   final BackButtonDispatcher _backButtonDispatcher = RootBackButtonDispatcher();
   final SlotNavigators _slotNavigators = const SlotNavigators();
@@ -190,15 +200,40 @@ class TypedRouter implements RouterConfig<Object>, Listenable {
     recheck: _recheck,
     observers: _observers.root,
     rootNavigator: _rootNavigator,
+    anchored: _anchored,
+    onlyPagePop: _onlyPagePop,
   );
 
   /// The router of the `MaterialApp.router` (or `WidgetsApp.router`) above
   /// [context]: from a screen or a dialog of its navigator.
   ///
+  /// The router comes back bound to [context]: [go], [push], [replace],
+  /// [pushReplacement] and [pushAndRemoveUntil] through it give the route
+  /// they open the [RouteAnchor]s above [context], read at the call, as
+  /// its `RouteReferrer`s. Equal to the router (`==`), not identical;
+  /// everything else is the router's. An app's own implementation in a
+  /// [TypedRouterScope] comes back as it is.
+  ///
   /// Does not rebuild [context] on navigation; listen to the router for
   /// that. Throws [FlutterError] when there is no router above.
   static TypedRouter of(BuildContext context) =>
-      TypedRouterScope.routerOf(context);
+      AnchoredNavigationScope.boundAt(
+        context,
+        TypedRouterScope.routerOf(context),
+      );
+
+  /// This router, whose navigations that open a page give it [value] as
+  /// its `RouteReferrer` of [T]: for a navigation without a context, such
+  /// as a deep link or a service. Chains with more types; the last value
+  /// of a [T] wins, over a [RouteAnchor] of [T] above the context of a
+  /// router from [of] too. The router itself stays as it is: its next
+  /// navigation gives no referrer.
+  ///
+  /// ```dart
+  /// router.anchoredAt(const Place.deepLink('promo')).push(const OfferRoute());
+  /// ```
+  TypedRouter anchoredAt<T extends Object>(T value) =>
+      AnchoredRouter(this, _anchored).anchoredAt(value);
 
   /// What is on screen now. Starts at the initial route and its ancestors;
   /// stays readable after [dispose].
@@ -216,7 +251,7 @@ class TypedRouter implements RouterConfig<Object>, Listenable {
   /// with `null`. Asked for while widgets build, it applies after the
   /// frame (debug reports it).
   void go(TypedRoute<Object?> route) =>
-      _buildPhase.run(NavigationKind.go, () => _operations.go(route));
+      _anchored.go(route, CapturedAnchors.none);
 
   /// Puts [route] on top as a new entry, without its ancestors, shown in
   /// the next frame (a dialog after it: see [TypedRouter]). In tabs on
@@ -225,10 +260,8 @@ class TypedRouter implements RouterConfig<Object>, Listenable {
   /// with the result the page is popped with ([pop] or a native
   /// `Navigator.pop(context, result)`), or `null` when it leaves another
   /// way. Throws [ArgumentError] when [route]'s type has no node.
-  Future<T?> push<T>(TypedRoute<T> route) => _buildPhase.runAwaited(
-    NavigationKind.push,
-    () => _operations.push(route),
-  );
+  Future<T?> push<T>(TypedRoute<T> route) =>
+      _anchored.push(route, CapturedAnchors.none);
 
   /// Closes the top route, as `Navigator.pop` and go_router's `pop`: a
   /// dialog (or another route pushed without a page) above the top page
@@ -276,19 +309,15 @@ class TypedRouter implements RouterConfig<Object>, Listenable {
   /// (`Navigator.replace` tells observers `didReplace`). With nothing below
   /// the top entry, the routes above [route] in the tree come below it, as
   /// with [go]; the top page follows the same rule either way.
-  Future<T?> replace<T>(TypedRoute<T> route) => _buildPhase.runAwaited(
-    NavigationKind.replace,
-    () => _operations.replace(route),
-  );
+  Future<T?> replace<T>(TypedRoute<T> route) =>
+      _anchored.replace(route, CapturedAnchors.none);
 
   /// Shows [route] in a new page in place of the top one, with a
   /// transition, as `Navigator.pushReplacement`, whether or not entries lie
   /// below; the replaced push completes with `null`. Returns the push of
   /// [route], as [push] does.
-  Future<T?> pushReplacement<T>(TypedRoute<T> route) => _buildPhase.runAwaited(
-    NavigationKind.pushReplacement,
-    () => _operations.pushReplacement(route),
-  );
+  Future<T?> pushReplacement<T>(TypedRoute<T> route) =>
+      _anchored.pushReplacement(route, CapturedAnchors.none);
 
   /// [popUntil] [predicate], then [push] [route], as one navigation. When
   /// [predicate] holds for no route, [route] stays alone, as with
@@ -296,10 +325,7 @@ class TypedRouter implements RouterConfig<Object>, Listenable {
   Future<T?> pushAndRemoveUntil<T>(
     TypedRoute<T> route,
     bool Function(TypedRoute<Object?> route) predicate,
-  ) => _buildPhase.runAwaited(
-    NavigationKind.pushAndRemoveUntil,
-    () => _operations.pushAndRemoveUntil(route, predicate),
-  );
+  ) => _anchored.pushAndRemoveUntil(route, predicate, CapturedAnchors.none);
 
   /// The state `go(route)` would build from the current state: [route]
   /// with the routes above it, as the target a redirect receives.
@@ -414,6 +440,14 @@ class TypedRouter implements RouterConfig<Object>, Listenable {
     _confirmed.dispose();
     _controller.dispose();
   }
+
+  /// Equal to itself and to its views from [of] and [anchoredAt].
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || other is AnchoredRouter && other.isViewOf(this);
+
+  @override
+  int get hashCode => identityHashCode(this);
 
   /// `TypedRouter(RoomsRoute() > RoomRoute(RoomId(7)))`, for logs and test
   /// failures.

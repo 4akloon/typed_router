@@ -1,3 +1,5 @@
+import 'package:typed_router/src/anchor/anchors_on_top.dart';
+import 'package:typed_router/src/anchor/captured_anchors.dart';
 import 'package:typed_router/src/exit/confirmed_navigation.dart';
 import 'package:typed_router/src/observer/navigation_kind.dart';
 import 'package:typed_router/src/operation/operation_redirects.dart';
@@ -18,28 +20,36 @@ class ForwardNavigation {
   final NavigationController _controller;
   final ConfirmedNavigation _confirmed;
   final OperationRedirects _redirects;
+  final AnchorsOnTop _anchorsOnTop = const AnchorsOnTop();
 
   TypedRouterState get _state => _controller.state;
 
   /// Navigates to [candidate] by [kind]; a redirect target is planned by
-  /// [replan]; [afterwards] runs once the navigation is settled.
+  /// [replan]; [afterwards] runs once the navigation is settled. The page
+  /// it settles on gets [anchors] when it is new ([AnchorsOnTop]).
   void navigate(
     TypedRouterState candidate,
     TypedRouterState Function(TypedRoute<Object?> redirected) replan,
     NavigationKind kind, {
+    CapturedAnchors anchors = CapturedAnchors.none,
     void Function()? afterwards,
   }) => _confirmed.navigate(
     candidate,
     steps: _redirects.toNewRoute(_state, replan),
     kind: kind,
     afterwards: afterwards,
+    commit: (target) => _controller.commit(
+      _anchorsOnTop.applied(_state, target, anchors),
+      kind: kind,
+    ),
   );
 
   /// Navigates by [kind] to the candidate [plan] builds with a new entry for
   /// [route] that the returned push awaits. When no entry it awaits reaches
   /// the committed state (redirected, failed, refused by `onExit` or
   /// dropped), the push completes with `null`. A redirect target gets an
-  /// entry nobody awaits: its result type is not [T].
+  /// entry nobody awaits: its result type is not [T]. The page it settles
+  /// on gets [anchors], as with [navigate].
   Future<T?> navigateWithNew<T>(
     TypedRoute<T> route,
     TypedRouterState Function(
@@ -48,12 +58,14 @@ class ForwardNavigation {
     )
     plan,
     NavigationKind kind,
+    CapturedAnchors anchors,
   ) {
     final pendingResult = PendingResult<T>();
     navigate(
       plan(route, pendingResult),
       (redirected) => plan(redirected, null),
       kind,
+      anchors: anchors,
       afterwards: () {
         if (!_state.entries.any((entry) => entry.completes(pendingResult))) {
           pendingResult.complete();

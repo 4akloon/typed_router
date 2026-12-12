@@ -1,19 +1,20 @@
-// A native pop that would leave a navigator empty keeps the page, made anew;
-// the state and the screen agree, and the leaving route shares no key with
-// it.
+// A native pop that would leave a navigator empty is an error of the app:
+// debug reports it, as Navigator and go_router fail an assertion. The page
+// stays, made anew, so the state and the screen agree; the leaving route
+// shares no key with it.
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_fixtures.dart';
+import '../support/only_page_pop_error.dart';
 import '../support/operation_fixtures.dart';
 import '../support/route_fixtures.dart';
 import '../support/tabs_fixtures.dart';
 
 void main() {
-  testWidgets('a native pop of the only root page keeps it on screen', (
-    tester,
-  ) async {
+  testWidgets('a native pop of the only root page is reported and keeps it '
+      'on screen', (tester) async {
     final router = appRouter(rooms);
     await pumpWidgetsRouter(tester, router);
     final notifications = NotificationCounter(router);
@@ -21,6 +22,7 @@ void main() {
     Navigator.of(tester.element(find.text('Rooms'))).pop('ignored');
     await tester.pumpAndSettle();
 
+    expect(tester.takeException(), onlyPagePopError);
     expect(router.state.routes, const [rooms]);
     expect(find.text('Rooms'), findsOneWidget);
     // The page is made anew: one notification, the routes unchanged.
@@ -34,6 +36,7 @@ void main() {
     Navigator.of(tester.element(find.text('Rooms'))).pop();
     await tester.pumpAndSettle();
 
+    expect(tester.takeException(), onlyPagePopError);
     expect(router.state.toString(), '{*RoomsBranch: [RoomsRoute()]}');
     expect(find.text('Tab 0'), findsOneWidget);
     expect(find.text('Rooms'), findsOneWidget);
@@ -47,6 +50,7 @@ void main() {
     Navigator.of(tester.element(find.text('Rooms'))).pop();
     await tester.pumpAndSettle();
 
+    expect(tester.takeException(), isNull);
     expect(router.state.routes, const [AccountRoute()]);
     expect(find.text('Account'), findsOneWidget);
     expect(find.text('Rooms', skipOffstage: false), findsNothing);
@@ -72,7 +76,7 @@ void main() {
     rebuild(() => color = const Color(0xFF111111));
     await tester.pumpAndSettle();
 
-    expect(tester.takeException(), isNull);
+    expect(tester.takeException(), onlyPagePopError);
     expect(find.text('Rooms'), findsOneWidget);
   });
 
@@ -82,6 +86,7 @@ void main() {
 
     Navigator.of(tester.element(find.text('Rooms'))).pop();
     await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.takeException(), onlyPagePopError);
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
@@ -93,9 +98,10 @@ void main() {
 
     Navigator.of(tester.element(find.text('Rooms'))).pop();
     await tester.pumpAndSettle();
+    expect(tester.takeException(), onlyPagePopError);
     Navigator.of(tester.element(find.text('Rooms'))).pop();
     await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
+    expect(tester.takeException(), onlyPagePopError);
     expect(find.text('Rooms'), findsOneWidget);
   });
 
@@ -109,7 +115,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pumpAndSettle();
 
-    expect(tester.takeException(), isNull);
+    expect(tester.takeException(), onlyPagePopError);
     expect(
       router.state.toString(),
       '{*RoomsBranch: [RoomsRoute() > RoomRoute(RoomId(7))]}',

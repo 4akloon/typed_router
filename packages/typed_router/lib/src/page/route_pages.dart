@@ -42,16 +42,20 @@ class RoutePages {
     final request = PageRequest(
       key: ValueKey(entry.page),
       name: node.name,
-      child: KeyedSubtree(
-        key: entry.screenKey,
-        child: PageStateScope(
-          entry: entry,
-          child: OnScreenGate(
+      // The referrers stand above the screen's key: replacing the route in
+      // place with another number of them moves the screen's state along.
+      child: entry.anchors.wrap(
+        KeyedSubtree(
+          key: entry.screenKey,
+          child: PageStateScope(
             entry: entry,
-            child: _withExitGate(
-              node,
-              entry,
-              Builder(builder: (context) => node.buildScreen(context, route)),
+            child: OnScreenGate(
+              entry: entry,
+              child: _withExitGate(
+                node,
+                entry,
+                Builder(builder: (context) => node.buildScreen(context, route)),
+              ),
             ),
           ),
         ),

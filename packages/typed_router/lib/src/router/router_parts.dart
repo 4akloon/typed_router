@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:typed_router/src/anchor/anchored_navigation.dart';
 import 'package:typed_router/src/exit/back_pop.dart';
 import 'package:typed_router/src/exit/confirmed_navigation.dart';
 import 'package:typed_router/src/exit/exit_questions.dart';
@@ -18,6 +19,8 @@ import 'package:typed_router/src/redirect/router_mount.dart';
 import 'package:typed_router/src/redirect/stack_recheck.dart';
 import 'package:typed_router/src/result/result_completion.dart';
 import 'package:typed_router/src/route/typed_route.dart';
+import 'package:typed_router/src/router/only_page_pop.dart';
+import 'package:typed_router/src/router/only_page_replacement.dart';
 import 'package:typed_router/src/router/root_navigator.dart';
 import 'package:typed_router/src/tabs/tabs_switching.dart';
 import 'package:typed_router/src/transaction/build_phase_navigation.dart';
@@ -94,6 +97,7 @@ class RouterParts {
       PopUntilDialogs(framePhase, rootNavigator, controller),
     );
     final buildPhase = BuildPhaseNavigation(framePhase, controller, observing);
+    final replacement = OnlyPageReplacement(framePhase);
     return RouterParts._(
       controller: controller,
       operations: operations,
@@ -111,6 +115,12 @@ class RouterParts {
       tree: tree,
       confirmed: confirmed,
       buildPhase: buildPhase,
+      anchored: AnchoredNavigation(
+        operations.forward,
+        buildPhase,
+        rootNavigator,
+      ),
+      onlyPagePop: OnlyPagePop(controller, observing, replacement),
     );
   }
 
@@ -125,6 +135,8 @@ class RouterParts {
     required this.tree,
     required this.confirmed,
     required this.buildPhase,
+    required this.anchored,
+    required this.onlyPagePop,
   });
 
   /// The observers of the root navigator and of the nested ones.
@@ -156,4 +168,10 @@ class RouterParts {
 
   /// Holds a navigation asked for while widgets build until the frame ends.
   final BuildPhaseNavigation buildPhase;
+
+  /// The navigations that open a page, with the anchors of their call.
+  final AnchoredNavigation anchored;
+
+  /// Keeps the only page a navigator popped by itself, and reports it.
+  final OnlyPagePop onlyPagePop;
 }

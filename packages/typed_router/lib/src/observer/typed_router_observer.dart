@@ -46,6 +46,7 @@ class TypedRouterObserver {
   /// through `FlutterError.reportError`.
   void didFail(NavigationFailure failure) {}
 
-  /// Something in the tree or a route looks wrong. Debug builds only.
+  /// Something in the tree, a route or the app's navigation looks wrong.
+  /// Debug builds only.
   void didWarn(RouterWarning warning) {}
 }

@@ -6,8 +6,8 @@ import 'package:typed_router/src/route/typed_route.dart';
 // readable there (.claude/rules/errors-and-nulls.md).
 // ignore_for_file: avoid_type_to_string
 
-/// Something in the route tree or a route that looks wrong, heard by
-/// `TypedRouterObserver.didWarn` in debug builds only.
+/// Something in the route tree, a route or the app's navigation that looks
+/// wrong, heard by `TypedRouterObserver.didWarn` in debug builds only.
 ///
 /// {@category observers}
 @immutable
@@ -105,4 +105,38 @@ class FieldWithoutValueEqualityWarning extends RouterWarning {
   String toString() =>
       'FieldWithoutValueEqualityWarning: field $index of $route '
       '(${value.runtimeType}) has no value equality; keep it out of fields.';
+}
+
+/// A navigator removed the router's only page by itself
+/// (`Navigator.pop(context)` on it, or `Navigator.pushReplacement` with a
+/// route without a page), which would leave no page: an error of the app.
+/// The page stays, made anew, and the push awaiting it keeps waiting; a
+/// replacing route is closed. Use `Navigator.maybePop`, or check
+/// `Navigator.canPop` first; push a route over the page instead of
+/// replacing it.
+///
+/// {@category observers}
+class LastPagePopWarning extends RouterWarning {
+  /// Creates the warning for the page showing [route].
+  const LastPagePopWarning(this.route);
+
+  /// The route on top of the popped page (for a shell's or tabs' page, the
+  /// route on top inside it).
+  final TypedRoute<Object?> route;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other.runtimeType == runtimeType &&
+          other is LastPagePopWarning &&
+          other.route == route;
+
+  @override
+  int get hashCode => route.hashCode;
+
+  @override
+  String toString() =>
+      'LastPagePopWarning: a navigator removed the last page, showing $route '
+      '(a pop, or a replacement with a route without a page); '
+      'use Navigator.maybePop, or check Navigator.canPop first.';
 }

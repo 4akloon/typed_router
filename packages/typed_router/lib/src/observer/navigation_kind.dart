@@ -30,7 +30,8 @@ enum NavigationKind {
   /// A page closed past the router: the system back button, the predictive
   /// back gesture, the iOS swipe, `Navigator.pop`, `Navigator.maybePop` (a
   /// `BackButton`), and back on a page with `onExit`. `Navigator.pop` of the
-  /// only page is one too: the router shows that page again.
+  /// only page is one too: debug reports it, and the router shows that page
+  /// again, made anew.
   back,
 
   /// `StatefulShell.goBranch` or `goBranchAt`.

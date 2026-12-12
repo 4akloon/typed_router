@@ -8,9 +8,14 @@ class ResultCompletion implements EntryLifecycle {
   /// Creates the lifecycle the router uses.
   const ResultCompletion();
 
+  /// An entry made anew in its place ([NavigationEntry.renewed]) still
+  /// awaits the push: it completes when that one leaves.
   @override
   void entriesLeft(List<NavigationEntry> left, TypedRouterState remains) =>
-      _leave(left);
+      _leave([
+        for (final entry in left)
+          if (!remains.allEntries.any(entry.awaitsSameAs)) entry,
+      ]);
 
   @override
   void stackDisposed(List<NavigationEntry> entries) => _leave(entries);

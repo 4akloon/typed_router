@@ -36,13 +36,10 @@ class RenewedPage {
     NavigationEntry renewed(NavigationEntry entry) {
       final index = entry.levels.indexWhere(isPageLevel);
       final kept = index < 0 ? entry.levels : entry.levels.take(index);
-      return NavigationEntry(
-        entry.route,
-        levels: [
-          ...kept,
-          if (index >= 0) ...entry.levels.skip(index).map(levels.renewed),
-        ],
-      );
+      return NavigationEntry.renewed(entry, [
+        ...kept,
+        if (index >= 0) ...entry.levels.skip(index).map(levels.renewed),
+      ]);
     }
 
     return state

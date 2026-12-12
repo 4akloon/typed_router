@@ -5,6 +5,7 @@ import 'package:typed_router/src/exit/last_page_exit.dart';
 import 'package:typed_router/src/page/on_screen_gate.dart';
 import 'package:typed_router/src/page/page_factory.dart';
 import 'package:typed_router/src/page/page_request.dart';
+import 'package:typed_router/src/page/page_state_scope.dart';
 import 'package:typed_router/src/route/typed_route.dart';
 import 'package:typed_router/src/split/split_column_gate.dart';
 import 'package:typed_router/src/split/split_column_key.dart';
@@ -85,14 +86,23 @@ class RoutePages {
   /// its state between a split's stack and its columns.
   Widget contentFor(NavigationEntry entry) {
     final node = _tree.nodeFor(entry.route);
-    return KeyedSubtree(
-      key: entry.screenKey,
-      child: OnScreenGate(
-        entry: entry,
-        child: _withExitGate(
-          node,
-          entry,
-          Builder(builder: (context) => node.buildScreen(context, entry.route)),
+    // The referrers stand above the screen's key: replacing the route in
+    // place with another number of them moves the screen's state along.
+    return entry.anchors.wrap(
+      KeyedSubtree(
+        key: entry.screenKey,
+        child: PageStateScope(
+          entry: entry,
+          child: OnScreenGate(
+            entry: entry,
+            child: _withExitGate(
+              node,
+              entry,
+              Builder(
+                builder: (context) => node.buildScreen(context, entry.route),
+              ),
+            ),
+          ),
         ),
       ),
     );

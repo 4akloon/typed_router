@@ -13,6 +13,7 @@ import 'package:typed_router/src/state/page_identity.dart';
 import 'package:typed_router/src/state/shell_level.dart';
 import 'package:typed_router/src/state/typed_router_state.dart';
 import 'package:typed_router/src/tabs/branch_switching.dart';
+import 'package:typed_router/src/transaction/pageless_routes.dart';
 
 /// Turns a [TypedRouterState] into the pages of the root navigator, with a
 /// navigator of its own in every shell and every visited branch of tabs.
@@ -39,6 +40,7 @@ class NavigatorPages {
     required RoutePages routePages,
     required PageFactory pageFactory,
     required NavigatorObservers observers,
+    required PagelessRoutes pagelessRoutes,
     required BranchSwitching Function(TabsEntry tabs) switchingFor,
     Widget Function(BuildContext context, Object error)? errorBuilder,
   }) => NavigatorPages(
@@ -48,6 +50,7 @@ class NavigatorPages {
       pageFactory: pageFactory,
       switchingFor: switchingFor,
       currentNavigators: const CurrentNavigators(),
+      pagelessRoutes: pagelessRoutes,
     ),
     pageFactory: pageFactory,
     observers: observers,

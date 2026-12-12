@@ -37,13 +37,16 @@ class TypedRouterObserver {
 
   /// The router committed [change]. Called before the router's listeners
   /// hear it, once per change, in order; after the frame for a change made
-  /// while widgets build.
+  /// while widgets build. Not called for a change that only gives the pages
+  /// equal routes anew (`go` to an equal route), which the listeners still
+  /// hear.
   void didNavigate(NavigationChange change) {}
 
   /// A navigation failed and the state stayed as it was; also reported
   /// through `FlutterError.reportError`.
   void didFail(NavigationFailure failure) {}
 
-  /// Something in the tree or a route looks wrong. Debug builds only.
+  /// Something in the tree, a route or the app's navigation looks wrong.
+  /// Debug builds only.
   void didWarn(RouterWarning warning) {}
 }

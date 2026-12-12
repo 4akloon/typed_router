@@ -2,8 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:typed_router/src/redirect/redirect_check.dart';
 import 'package:typed_router/src/route/typed_route.dart';
 import 'package:typed_router/src/state/typed_router_state.dart';
-import 'package:typed_router/src/tree/nesting.dart';
 import 'package:typed_router/src/tree/route_tree.dart';
+import 'package:typed_router/src/tree/tree_node.dart';
 
 /// The router's own redirect: the route to go to instead of [target], or
 /// `null` to let the navigation through.
@@ -52,23 +52,32 @@ class RedirectResolver {
     if (_routerRedirect case final routerRedirect?) {
       yield (redirected: routerRedirect(context, target), checked: target.top);
     }
+    // Each redirect answers once per check for each value it guards: the
+    // same arguments give the same answer, and a redirect with a side effect
+    // (a log) runs it once.
+    // A shell's or tabs' redirect gets the target only: once per node, for
+    // all its branches and every place it stands on the stack.
+    final askedLevelNodes = <TreeNode<Object?>>{};
+    final askedRoutes = <TypedRoute<Object?>>{};
     for (final checked in check.routesToCheck(target)) {
-      final enteredLevels = <Nesting>{};
       for (final route in _tree.chainTo(checked)) {
-        // A shell's or tabs' redirect runs once per chain, before the first
-        // route inside it.
+        // A shell's or tabs' redirect runs before the first route inside it.
         for (final level in _tree.guardingNestingsOf(route)) {
-          if (enteredLevels.add(level)) {
+          if (askedLevelNodes.add(level.node)) {
             yield (
               redirected: level.redirectFor(context, target),
               checked: target.top,
             );
           }
         }
-        yield (
-          redirected: _tree.nodeFor(route).redirectFor(context, route, target),
-          checked: route,
-        );
+        if (askedRoutes.add(route)) {
+          yield (
+            redirected: _tree
+                .nodeFor(route)
+                .redirectFor(context, route, target),
+            checked: route,
+          );
+        }
       }
     }
   }

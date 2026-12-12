@@ -36,6 +36,12 @@ final router = TypedRouter(
 - `replace` updates the top page in place, so observers hear nothing, as
   with go_router's `replace`. `pushReplacement` is a new page and is
   heard.
+- When a shell or tabs page leaves, the router closes the dialogs and
+  other routes without a page left in its navigators, deepest first, so
+  their `Future`s complete with `null`: observers hear them as
+  `didRemove`, not `didPop`. The pages there go with the navigator and
+  are not heard, as with go_router; the shell's or tabs' page is heard
+  leaving the root navigator.
 - Pass a `NavigatorObserver` to one router only: Flutter attaches an
   observer to one navigator at a time, and the router manages that for
   its nested navigators.
@@ -84,7 +90,11 @@ router = TypedRouter(
   stack. A redirect has the kind of the operation it redirected.
   `kind.isReturn` is true for `pop`, `popUntil` and `back`. It comes before
   the router's listeners hear, and `router.state` is already `next`; a
-  change made while widgets build comes after the frame.
+  change made while widgets build comes after the frame. A change that
+  only gives the pages equal routes anew (`go` to an equal route, a
+  re-check that keeps every route) is no navigation: the listeners hear it,
+  so the screens get the new value, and `didNavigate` does not come.
+  `pushReplacement` with an equal route is a navigation.
 - **`didFail(failure)`** comes when a navigation fails and the state stays:
   a `RedirectFailure` (a redirect threw, or a `RedirectChainError`) or an
   `ExitFailure` (an `onExit` threw). The error still goes to
@@ -93,7 +103,9 @@ router = TypedRouter(
 - **`didWarn(warning)`** comes in debug builds only: a navigation asked for
   while widgets build, a `RouteNode` without a name (when the router is
   built), a closure, `List`, `Set` or `Map` among a route's `fields` (once
-  per route type). Release builds skip the checks.
+  per route type), a `Navigator.pop` of the router's last page, or its
+  replacement with a route without a page (`LastPagePopWarning`). Release
+  builds skip the checks.
 
 An observer that throws is reported, and the others and the listeners
 still hear. An observer may navigate, as a listener may: `didFail` can go

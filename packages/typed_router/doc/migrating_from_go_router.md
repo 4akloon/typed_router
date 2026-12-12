@@ -353,7 +353,8 @@ the models differ, the difference is named here:
   bar) stays on the last `go`, under every `push` since; `router.state.top`
   is the page on top, as `GoRouter.state` after a push.
 - **`TypedRouterState.of(context)` is the whole router's state,** not the
-  state of the page that asks, as `GoRouterState.of` is.
+  state of the page that asks, as `GoRouterState.of` is. A page that left
+  reads the last state it was in while it animates out.
 - **`router.state` exists before the router is shown:** the initial route,
   before redirects. The redirects check it when the router is shown.
 - **Redirects do not run on `pop`.** go_router runs them again on
@@ -361,6 +362,10 @@ the models differ, the difference is named here:
   should send the user elsewhere is a re-check (`refresh`,
   `refreshListenable`), which checks every route on the stack, pages
   pushed on top included.
+- **`TypedRouter.of(context)` is equal to the router, not identical:**
+  it is bound to `context`, so the route it opens reads where it was
+  opened from (`RouteReferrer`). A test that checked `same(router)`
+  checks `equals(router)`; `GoRouter.of` returns the router itself.
 - **A navigation asked for while widgets build** (from `initState`) is
   held until the end of the frame, in debug and release alike; debug
   reports it. With go_router, Flutter's own assertion (`setState` during

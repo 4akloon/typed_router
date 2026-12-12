@@ -51,8 +51,8 @@ class NavigationController extends ChangeNotifier {
   /// Runs [candidate] through the [steps] of this navigation by [kind] and
   /// commits the result before returning.
   ///
-  /// A step that throws is reported and the state stays; in debug, a step
-  /// that navigates fails with an [AssertionError]. A navigation asked for
+  /// A step that throws is reported and the state stays; a step that
+  /// navigates fails with a [FlutterError]. A navigation asked for
   /// while widgets build is held before it comes here.
   TransactionOutcome navigate(
     TypedRouterState candidate, {

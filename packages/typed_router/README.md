@@ -69,6 +69,7 @@ TypedRouter.of(context).go(const RoomRoute(7)); // RoomsRoute() > RoomRoute(7)
 - [Install](#install)
 - [Quick start](#quick-start)
 - [Page factories](#page-factories)
+- [Referrers on a route of your own](#referrers-on-a-route-of-your-own)
 - [Guides](#guides)
 - [Limitations](#limitations)
 - [License](#license)
@@ -77,7 +78,7 @@ TypedRouter.of(context).go(const RoomRoute(7)); // RoomsRoute() > RoomRoute(7)
 
 ```yaml
 dependencies:
-  typed_router: ^0.10.0
+  typed_router: ^0.11.0
 
 dev_dependencies:
   typed_router_test: ^0.8.0 # platform back in widget tests, optional
@@ -155,13 +156,38 @@ Pass `request.key` and `request.name` to the page: the router checks
 the key (and, in debug, the name), and observers see the name. A custom transition: see
 [Page factories](https://github.com/4akloon/typed_router/blob/main/packages/typed_router/doc/page_factories.md).
 
+## Referrers on a route of your own
+
+A route opened from below a `RouteAnchor` reads it as its
+`RouteReferrer` when the router or Flutter's dialogs open it.
+`MaterialPageRoute` gets no context from Flutter; a route the app pushes
+itself carries the anchors as Flutter's `DialogRoute` carries themes:
+
+```dart
+import 'package:material_ui/material_ui.dart';
+
+/// A [MaterialPageRoute] whose page reads the anchors above [context],
+/// up to the root navigator as the router's pages do, as its referrers.
+Route<T> capturedPageRoute<T>(BuildContext context, WidgetBuilder builder) {
+  final themes = InheritedTheme.capture(
+    from: context,
+    to: Navigator.of(context, rootNavigator: true).context,
+  );
+  return MaterialPageRoute<T>(
+    builder: (context) => themes.wrap(builder(context)),
+  );
+}
+```
+
+Like `showDialog`, it carries the other themes above `context` too.
+
 ## Guides
 
 | Guide | What it covers |
 |---|---|
 | [Getting started](https://github.com/4akloon/typed_router/blob/main/packages/typed_router/doc/getting_started.md) | Routes, the tree, a page factory, the router, the first navigation. |
 | [Routes and the tree](https://github.com/4akloon/typed_router/blob/main/packages/typed_router/doc/routes_and_tree.md) | Route equality, `withParent`, nodes as classes, checks when the router is built. |
-| [Navigation](https://github.com/4akloon/typed_router/blob/main/packages/typed_router/doc/navigation.md) | `go`, `push`, `pop`, `replace`, `pushReplacement`, `popUntil`, `pushAndRemoveUntil`, typed results, reading the state. |
+| [Navigation](https://github.com/4akloon/typed_router/blob/main/packages/typed_router/doc/navigation.md) | `go`, `push`, `pop`, `replace`, `pushReplacement`, `popUntil`, `pushAndRemoveUntil`, typed results, reading the state, where a route was opened from. |
 | [Redirects](https://github.com/4akloon/typed_router/blob/main/packages/typed_router/doc/redirects.md) | The router's and the nodes' redirects, `refreshListenable`, errors. |
 | [Shells and tabs](https://github.com/4akloon/typed_router/blob/main/packages/typed_router/doc/shells_and_tabs.md) | `ShellNode`, `SplitShellNode` (Miller columns), `StatefulShellNode`, custom branch containers, navigator slots. |
 | [Back and gestures](https://github.com/4akloon/typed_router/blob/main/packages/typed_router/doc/back_and_gestures.md) | The back button, predictive back, the iOS swipe, `PopScope`, `onExit`. |

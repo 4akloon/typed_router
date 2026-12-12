@@ -3,12 +3,12 @@ import 'package:flutter/widgets.dart';
 import 'package:typed_router/src/split/split_column.dart';
 import 'package:typed_router/src/split/split_columns_view.dart';
 import 'package:typed_router/src/split/split_covered_focus.dart';
-import 'package:typed_router/src/split/split_pageless_routes.dart';
 import 'package:typed_router/src/split/split_stack_slot.dart';
 import 'package:typed_router/src/split/split_window.dart';
 import 'package:typed_router/src/state/navigation_entry.dart';
 import 'package:typed_router/src/state/shell_level.dart';
 import 'package:typed_router/src/state/typed_router_state.dart';
+import 'package:typed_router/src/transaction/pageless_routes.dart';
 import 'package:typed_router/src/tree/tree_node.dart';
 
 /// The content of a split's page: from the split's own size during layout,
@@ -28,6 +28,7 @@ class SplitFrame extends StatefulWidget {
     required this.columnNavigatorOf,
     required this.placeholderOf,
     required this.contentOf,
+    required this.pagelessRoutes,
     super.key,
   });
 
@@ -62,12 +63,14 @@ class SplitFrame extends StatefulWidget {
   /// The content of an entry's page, under its screen key.
   final Widget Function(NavigationEntry entry) contentOf;
 
+  /// The routes without a page of the split's navigators.
+  final PagelessRoutes pagelessRoutes;
+
   @override
   State<SplitFrame> createState() => _SplitFrameState();
 }
 
 class _SplitFrameState extends State<SplitFrame> {
-  final SplitPagelessRoutes _pageless = const SplitPagelessRoutes();
   final SplitCoveredFocus _coveredFocus = const SplitCoveredFocus();
   int? _shownColumns;
   bool _isClosing = false;
@@ -115,14 +118,16 @@ class _SplitFrameState extends State<SplitFrame> {
   int _columnsOnScreen(int wanted) {
     final shown = _shownColumns;
     final isSameForm = shown != null && (shown >= 2) == (wanted >= 2);
-    if (shown == null || isSameForm || !_pageless.anyIn(_navigators(shown))) {
+    if (shown == null ||
+        isSameForm ||
+        !_navigators(shown).any(widget.pagelessRoutes.anyIn)) {
       if (shown != null && shown >= 2 && wanted < 2) _park();
       return _shownColumns = wanted;
     }
     if (!_isClosing) {
       _isClosing = true;
       SchedulerBinding.instance.addPostFrameCallback((_) {
-        _pageless.closeIn(_navigators(shown));
+        _navigators(shown).forEach(widget.pagelessRoutes.closeIn);
         _isClosing = false;
         // With nothing pageless left, the next layout switches the form.
         if (mounted) setState(() {});

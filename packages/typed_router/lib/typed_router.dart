@@ -31,6 +31,8 @@
 /// {@category migrating-from-go-router}
 library;
 
+export 'src/anchor/route_anchor.dart' show RouteAnchor;
+export 'src/anchor/route_referrer.dart' show RouteReferrer;
 export 'src/observer/navigation_change.dart' show NavigationChange;
 export 'src/observer/navigation_failure.dart'
     show ExitFailure, NavigationFailure, RedirectFailure;
@@ -38,6 +40,7 @@ export 'src/observer/navigation_kind.dart' show NavigationKind;
 export 'src/observer/router_warning.dart'
     show
         FieldWithoutValueEqualityWarning,
+        LastPagePopWarning,
         NavigationDuringBuildWarning,
         RouterWarning,
         UnnamedNodeWarning;

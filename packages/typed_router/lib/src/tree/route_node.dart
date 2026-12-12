@@ -76,7 +76,8 @@ class RouteNode<R extends TypedRoute<Object?>> extends TreeNode<NoParentRoute> {
   /// redirects wins: returning `null`, [route] or an equal copy lets the
   /// route through, at any depth of the stack. [context] is the context of
   /// the `Router` showing the router; an inherited widget the redirect
-  /// depends on re-runs it.
+  /// depends on re-runs it. One check asks it once for each route value:
+  /// a parent several pages share answers once.
   ///
   /// ```dart
   /// RouteNode<RoomsRoute>(
@@ -109,6 +110,9 @@ class RouteNode<R extends TypedRoute<Object?>> extends TreeNode<NoParentRoute> {
   ///
   /// A `bool` keeps the navigation synchronous. A `Future` makes it wait,
   /// and a newer navigation meanwhile wins: this answer is then ignored.
+  /// Navigating from inside the call, before an `await`, throws
+  /// [FlutterError] (reported as this hook's failure, the navigation
+  /// refused): return `false` and navigate after it.
   ///
   /// ```dart
   /// RouteNode<RoomRoute>(

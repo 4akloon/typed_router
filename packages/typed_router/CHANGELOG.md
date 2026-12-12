@@ -3,6 +3,28 @@
 ## Unreleased
 
 - The README and the API docs no longer mark the package as experimental.
+- `router.popUntil` closes the dialogs and other routes without a page
+  above the page it keeps, in its navigator and the router's navigators
+  around it, as `Navigator.popUntil` does; observers hear them popped.
+  Before, a dialog above a page that stayed was left open. When `onExit`
+  refuses, nothing closes; a dialog the app shows right after `popUntil`
+  stays.
+- A page that animates out reads the last state it was in through
+  `TypedRouterState.of`, so its screen no longer rebuilds for a stack
+  without it.
+- Navigating from inside `onExit` or a redirect fails in release builds
+  too, with a `FlutterError` reported as the hook's failure; before, only
+  debug caught it, and release could ask the same hook again without end.
+- **Behaviour change:** a change that only gives the pages equal routes
+  anew (`go` to an equal route) no longer reaches
+  `TypedRouterObserver.didNavigate`; the router's listeners still hear it.
+  `pushReplacement` with an equal route is still reported. **Migration:**
+  none, unless an observer counted such calls.
+- **Behaviour change:** one check runs each redirect once for each route
+  value: a parent that several pages on the stack share is asked once, and
+  a shell's or tabs' redirect once, however many pages stand in it.
+  **Migration:** none; a redirect with a side effect (a log) now runs it
+  once.
 
 ## 0.10.0 - 2026-12-01
 

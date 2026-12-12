@@ -1,5 +1,6 @@
 // An onExit that fails, and one that navigates.
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/exit_fixtures.dart';
@@ -35,7 +36,8 @@ void main() {
     }
   });
 
-  testWidgets('navigating from inside onExit fails in debug', (tester) async {
+  testWidgets('navigating from inside onExit throws FlutterError and the hook '
+      'is asked once', (tester) async {
     final log = ExitLog();
     final router = await pumpExitApp(tester, log);
     log.answer = (route) {
@@ -47,7 +49,8 @@ void main() {
     router.go(account);
     reportedErrors.stop();
 
-    expect(reportedErrors.details.single.exception, isA<AssertionError>());
+    expect(reportedErrors.details.single.exception, isA<FlutterError>());
+    expect(log.asked, const [room7]);
     expect(router.state.routes, const [rooms, room7]);
   });
 

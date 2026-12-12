@@ -4,11 +4,13 @@ import 'package:flutter/foundation.dart';
 import 'package:typed_router/src/observer/field_equality_check.dart';
 import 'package:typed_router/src/observer/navigation_change.dart';
 import 'package:typed_router/src/observer/router_observers.dart';
+import 'package:typed_router/src/state/navigation_entry.dart';
 import 'package:typed_router/src/transaction/frame_phase.dart';
 
-/// Tells about a committed change: the router's observers first, then its
-/// listeners, one change after another in the order they were made, even
-/// when one is made while another is told (an observer that navigates). A
+/// Tells about a committed change: the router's observers first (unless it
+/// only gave the entries equal routes anew), then its listeners, one change
+/// after another in the order they were made, even when one is made while
+/// another is told (an observer that navigates). A
 /// change made while widgets build is told after the frame, when the
 /// `Router` above can rebuild; the listeners hear once for all of them.
 class ChangeAnnouncement {
@@ -91,6 +93,28 @@ class ChangeAnnouncement {
       ]),
       'Only warns.',
     );
-    _observers.didNavigate(change);
+    if (_isNavigation(change)) _observers.didNavigate(change);
+  }
+
+  // A change that only gave the entries equal routes anew (`go` to an equal
+  // route) is no navigation for the observers; the listeners hear it, so the
+  // screen shows the new value.
+  bool _isNavigation(NavigationChange change) =>
+      change.previous.error != change.next.error ||
+      !_isSameStack(change.previous.entries, change.next.entries) ||
+      !_isSameStack(change.previous.allEntries, change.next.allEntries);
+
+  bool _isSameStack(
+    List<NavigationEntry> previous,
+    List<NavigationEntry> next,
+  ) {
+    if (previous.length != next.length) return false;
+    for (final (index, entry) in next.indexed) {
+      final before = previous[index];
+      if (!entry.continues(before) || entry.route != before.route) {
+        return false;
+      }
+    }
+    return true;
   }
 }

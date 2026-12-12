@@ -21,7 +21,7 @@ the same names doing the same things.
 | `push(route)` | Puts `route` on top as a new entry, without its ancestors. Returns `Future<T?>` with the result it is popped with. |
 | `pop([result])` | Closes the top route: a dialog or a drawer above the top page first, else the top page, which leaves its navigator at once, as with `Navigator.pop`; its `push` completes with `result`. |
 | `canPop` | Whether `pop` can close something. |
-| `popUntil(predicate)` | Removes entries from the top until `predicate` holds for the top route. |
+| `popUntil(predicate)` | Removes entries from the top until `predicate` holds for the top route, and closes the dialogs above the page it keeps, as `Navigator.popUntil`. |
 | `replace(route)` | Shows `route` in the top page, updated in place: no transition, the screen keeps its `State`. As go_router's `replace`. |
 | `pushReplacement(route)` | Shows `route` in a new page in place of the top one, with a transition. As `Navigator.pushReplacement`. |
 | `pushAndRemoveUntil(route, predicate)` | `popUntil`, then `push`, as one navigation. With a predicate that never holds, `route` stays alone. |

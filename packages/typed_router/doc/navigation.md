@@ -235,9 +235,13 @@ The router follows the navigator:
   only root page, on the only page inside a shell that is the only root
   page, on the root of a tab when the tabs are the only root page, or on
   that tabs page) is an error of the app: `Navigator` and go_router fail
-  an assertion there. The router reports it in debug and keeps the page,
-  made anew: its screen's state starts over, it keeps where it was opened
-  from. Use `Navigator.maybePop`, or check `Navigator.canPop` first.
+  an assertion there. The router reports it in debug (to
+  `FlutterError.reportError` and as a `LastPagePopWarning` to its
+  observers) and keeps the page, made anew: its screen's state starts
+  over, it keeps where it was opened from, and the push awaiting it keeps
+  waiting without the popped result. A tabs page made anew starts its
+  tabs not on screen over. Use `Navigator.maybePop`, or check
+  `Navigator.canPop` first.
 - `Navigator.maybePop`, `PopScope`, back buttons in app bars and the iOS
   swipe work as with plain `Navigator` pages.
 - `showDialog`, `showModalBottomSheet` and `Navigator.push` of a

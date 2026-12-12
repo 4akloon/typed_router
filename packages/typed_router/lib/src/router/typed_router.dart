@@ -14,6 +14,7 @@ import 'package:typed_router/src/page/page_factory.dart';
 import 'package:typed_router/src/redirect/router_mount.dart';
 import 'package:typed_router/src/redirect/stack_recheck.dart';
 import 'package:typed_router/src/route/typed_route.dart';
+import 'package:typed_router/src/router/only_page_pop.dart';
 import 'package:typed_router/src/router/page_pop.dart';
 import 'package:typed_router/src/router/root_navigator.dart';
 import 'package:typed_router/src/router/router_parts.dart';
@@ -165,7 +166,8 @@ class TypedRouter implements RouterConfig<Object>, Listenable {
       _tree = parts.tree,
       _confirmed = parts.confirmed,
       _buildPhase = parts.buildPhase,
-      _anchored = parts.anchored {
+      _anchored = parts.anchored,
+      _onlyPagePop = parts.onlyPagePop {
     _refreshListenable?.addListener(refresh);
   }
 
@@ -180,6 +182,7 @@ class TypedRouter implements RouterConfig<Object>, Listenable {
   final RouteTree _tree;
   final ConfirmedNavigation _confirmed;
   final AnchoredNavigation _anchored;
+  final OnlyPagePop _onlyPagePop;
   final BuildPhaseNavigation _buildPhase;
   final BackButtonDispatcher _backButtonDispatcher = RootBackButtonDispatcher();
   final SlotNavigators _slotNavigators = const SlotNavigators();
@@ -198,6 +201,7 @@ class TypedRouter implements RouterConfig<Object>, Listenable {
     observers: _observers.root,
     rootNavigator: _rootNavigator,
     anchored: _anchored,
+    onlyPagePop: _onlyPagePop,
   );
 
   /// The router of the `MaterialApp.router` (or `WidgetsApp.router`) above

@@ -35,17 +35,10 @@ class RenewedPage {
     NavigationEntry renewed(NavigationEntry entry) {
       final index = entry.levels.indexWhere(isPageLevel);
       final kept = index < 0 ? entry.levels : entry.levels.take(index);
-      // The same route on the same place: it keeps where it was opened from.
-      return NavigationEntry.withAnchors(
-        NavigationEntry(
-          entry.route,
-          levels: [
-            ...kept,
-            if (index >= 0) ...entry.levels.skip(index).map(levels.renewed),
-          ],
-        ),
-        entry.anchors,
-      );
+      return NavigationEntry.renewed(entry, [
+        ...kept,
+        if (index >= 0) ...entry.levels.skip(index).map(levels.renewed),
+      ]);
     }
 
     return state

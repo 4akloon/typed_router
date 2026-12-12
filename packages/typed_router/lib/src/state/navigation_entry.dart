@@ -14,9 +14,7 @@ import 'package:typed_router/src/state/shell_level.dart';
 ///
 /// Compared by identity, not by value (no `==`): two entries holding equal
 /// routes are different pages; whether one entry continues another is
-/// [continues].
-///
-/// Internal: not exported.
+/// [continues]. Internal: not exported.
 class NavigationEntry {
   /// Creates an entry for [route] inside [levels] (outer first);
   /// `pendingResult` when a push awaits it.
@@ -50,14 +48,24 @@ class NavigationEntry {
       page = entry.page,
       continuity = entry.continuity;
 
-  /// [entry] whose route was opened with [anchors]: the same page, the same
-  /// push awaiting it, the same entry for whoever asks whether it left.
+  /// [entry] opened with [anchors]: the same page, the same push awaiting
+  /// it, the same entry for whoever asks whether it left.
   NavigationEntry.withAnchors(NavigationEntry entry, this.anchors)
     : route = entry.route,
       levels = entry.levels,
       _result = entry._result,
       page = entry.page,
       continuity = entry.continuity;
+
+  /// [entry] made anew inside [levels]: a new page with the same route and
+  /// anchors, awaited by the same push ([awaitsSameAs]).
+  NavigationEntry.renewed(NavigationEntry entry, List<ShellLevel> levels)
+    : route = entry.route,
+      levels = List.unmodifiable(levels),
+      _result = entry._result,
+      anchors = entry.anchors,
+      page = PageIdentity(),
+      continuity = EntryContinuity();
 
   /// The route shown by this page.
   final TypedRoute<Object?> route;
@@ -67,7 +75,7 @@ class NavigationEntry {
   final CapturedAnchors anchors;
 
   /// What stays the same while this entry stays on a stack: shared by an
-  /// entry that only got its route anew ([NavigationEntry.withRoute]).
+  /// entry that only got its route or anchors anew.
   final EntryContinuity continuity;
 
   /// Whether [other] is this entry, with its route got anew or not.
@@ -77,8 +85,8 @@ class NavigationEntry {
   /// The identity of this entry's page: its key and its screen's key.
   final PageIdentity page;
 
-  /// Keys the screen of this page, so the page of a level can ask how the route
-  /// on top answers a pop.
+  /// Keys the screen of this page, so the page of a level can ask how the
+  /// route on top answers a pop.
   GlobalKey get screenKey => page.screenKey;
 
   /// The levels of navigators this page stands in (shell instances, branches of
@@ -121,9 +129,14 @@ class NavigationEntry {
   /// Keeps [result] for the push, which completes when the entry leaves.
   void recordResult(Object? result) => _result.record(result);
 
-  /// Keeps a [result] the navigator popped this page with, as
-  /// [EntryResult.offerNative].
+  /// Keeps a [result] the navigator popped this page with.
   void offerNativeResult(Object? result) => _result.offerNative(route, result);
+
+  /// Drops a result recorded for the push: its pop did not happen.
+  void dropResult() => _result.drop();
+
+  /// Whether [other] is awaited by the same push as this entry, if any.
+  bool awaitsSameAs(NavigationEntry other) => identical(_result, other._result);
 
   /// Whether leaving this entry completes [pendingResult]: the push that
   /// created it awaits this entry.

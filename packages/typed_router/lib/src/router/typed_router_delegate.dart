@@ -32,6 +32,7 @@ class TypedRouterDelegate extends RouterDelegate<Object> {
     required this._observers,
     required this._rootNavigator,
     required this._anchored,
+    required this._onlyPagePop,
   });
 
   final TypedRouter _router;
@@ -43,7 +44,7 @@ class TypedRouterDelegate extends RouterDelegate<Object> {
   final RootNavigator _rootNavigator;
   final AnchoredNavigation _anchored;
   final CurrentNavigators _currentNavigators = const CurrentNavigators();
-  final OnlyPagePop _onlyPagePop = const OnlyPagePop();
+  final OnlyPagePop _onlyPagePop;
 
   /// The root navigator, or `null` while it is not mounted.
   NavigatorState? get navigator => _rootNavigator.current;
@@ -114,11 +115,11 @@ class TypedRouterDelegate extends RouterDelegate<Object> {
     final state = _controller.state;
     final removed = _pages.entriesOf(page, state);
     if (removed.isEmpty) return;
-    _controller.applyExternalChange(
-      state.entries.every(removed.contains)
-          ? _onlyPagePop.keep(state, page, removed)
-          : state.withoutEntries(removed),
-    );
+    if (state.entries.every(removed.contains)) {
+      _onlyPagePop.keep(state, page, removed);
+    } else {
+      _controller.applyExternalChange(state.withoutEntries(removed));
+    }
   }
 
   /// The system back button: `maybePop` on the current navigators, the deepest

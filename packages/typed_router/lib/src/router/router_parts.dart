@@ -18,6 +18,7 @@ import 'package:typed_router/src/redirect/router_mount.dart';
 import 'package:typed_router/src/redirect/stack_recheck.dart';
 import 'package:typed_router/src/result/result_completion.dart';
 import 'package:typed_router/src/route/typed_route.dart';
+import 'package:typed_router/src/router/only_page_pop.dart';
 import 'package:typed_router/src/router/root_navigator.dart';
 import 'package:typed_router/src/tabs/tabs_switching.dart';
 import 'package:typed_router/src/transaction/build_phase_navigation.dart';
@@ -108,6 +109,7 @@ class RouterParts {
         buildPhase,
         rootNavigator,
       ),
+      onlyPagePop: OnlyPagePop(controller, observing),
     );
   }
 
@@ -123,6 +125,7 @@ class RouterParts {
     required this.confirmed,
     required this.buildPhase,
     required this.anchored,
+    required this.onlyPagePop,
   });
 
   /// The observers of the root navigator and of the nested ones.
@@ -157,4 +160,7 @@ class RouterParts {
 
   /// The navigations that open a page, with the anchors of their call.
   final AnchoredNavigation anchored;
+
+  /// Keeps the only page a navigator popped by itself, and reports it.
+  final OnlyPagePop onlyPagePop;
 }

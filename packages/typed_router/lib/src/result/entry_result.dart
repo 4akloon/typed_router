@@ -7,7 +7,8 @@ import 'package:typed_router/src/route/typed_route.dart';
 /// The result side of a stack entry: the push awaiting it, if any, and the
 /// result type its page was created with.
 ///
-/// Shared by the entries that are one page (`NavigationEntry.withRoute`);
+/// Shared by the entries one push awaits: one page with its route or
+/// anchors got anew, or a page made anew (`NavigationEntry.renewed`);
 /// internal: not exported.
 class EntryResult {
   /// The result of a new entry; [pending] when a push awaits it.
@@ -61,6 +62,9 @@ class EntryResult {
     }
     record(result);
   }
+
+  /// Drops a result recorded for the push.
+  void drop() => _pending?.drop();
 
   /// Whether leaving the entry completes [pendingResult].
   bool completes(PendingResult<Object?> pendingResult) =>

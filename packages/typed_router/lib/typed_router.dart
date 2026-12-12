@@ -40,6 +40,7 @@ export 'src/observer/navigation_kind.dart' show NavigationKind;
 export 'src/observer/router_warning.dart'
     show
         FieldWithoutValueEqualityWarning,
+        LastPagePopWarning,
         NavigationDuringBuildWarning,
         RouterWarning,
         UnnamedNodeWarning;

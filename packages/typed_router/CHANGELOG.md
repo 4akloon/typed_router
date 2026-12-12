@@ -20,10 +20,16 @@
   code that compares routers with `identical` compares them with `==`.
 - **Behaviour change:** `Navigator.pop(context)` on the only page of a
   navigator, which would leave it empty, is reported as an error in debug
-  (through `FlutterError.reportError`), as `Navigator` and go_router fail
-  an assertion there. The page still stays, made anew; it keeps its
-  referrer (`RouteReferrer`). **Migration:** use `Navigator.maybePop`, or check
-  `Navigator.canPop` before popping.
+  (through `FlutterError.reportError`, and to `TypedRouterObserver.didWarn`
+  as the new `LastPagePopWarning`), as `Navigator` and go_router fail an
+  assertion there. The page still stays, made anew; it keeps its referrer
+  (`RouteReferrer`), and the push awaiting it keeps waiting instead of
+  completing with the popped result. The kept stacks of tabs not on
+  screen are still lost when such a tabs page is popped. **Migration:**
+  use `Navigator.maybePop`, or check `Navigator.canPop` before popping.
+- **Breaking:** `RouterWarning` is sealed and has a new subtype,
+  `LastPagePopWarning`. **Migration:** an exhaustive `switch` over a
+  warning adds a case for it, or a wildcard.
 - **Breaking:** `TypedRouter` has a new member, `anchoredAt`. **Migration:**
   a class of the app's own that `implements TypedRouter` without `Fake`
   implements it (returning itself, or a view that carries the value).

@@ -54,16 +54,17 @@ class ForwardOperations {
       );
 
   /// See `TypedRouter.pushReplacement`; the new top page gets [anchors].
-  Future<T?> pushReplacement<T>(
-    TypedRoute<T> route,
-    CapturedAnchors anchors,
-  ) => _forward.navigateWithNew(
-    route,
-    (planned, pendingResult) =>
-        _planner.withTopReplaced(_state, planned, pendingResult: pendingResult),
-    NavigationKind.pushReplacement,
-    anchors,
-  );
+  Future<T?> pushReplacement<T>(TypedRoute<T> route, CapturedAnchors anchors) =>
+      _forward.navigateWithNew(
+        route,
+        (planned, pendingResult) => _planner.withTopReplaced(
+          _state,
+          planned,
+          pendingResult: pendingResult,
+        ),
+        NavigationKind.pushReplacement,
+        anchors,
+      );
 
   /// See `TypedRouter.pushAndRemoveUntil`; the new top page gets [anchors].
   Future<T?> pushAndRemoveUntil<T>(

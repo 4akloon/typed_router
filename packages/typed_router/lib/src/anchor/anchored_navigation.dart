@@ -46,13 +46,11 @@ class AnchoredNavigation {
       );
 
   /// `TypedRouter.pushReplacement` whose page gets [anchors].
-  Future<T?> pushReplacement<T>(
-    TypedRoute<T> route,
-    CapturedAnchors anchors,
-  ) => _buildPhase.runAwaited(
-    NavigationKind.pushReplacement,
-    () => _operations.pushReplacement(route, anchors),
-  );
+  Future<T?> pushReplacement<T>(TypedRoute<T> route, CapturedAnchors anchors) =>
+      _buildPhase.runAwaited(
+        NavigationKind.pushReplacement,
+        () => _operations.pushReplacement(route, anchors),
+      );
 
   /// `TypedRouter.pushAndRemoveUntil` whose page gets [anchors].
   Future<T?> pushAndRemoveUntil<T>(

@@ -86,8 +86,6 @@ class _Referrers extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => anchors.fold(
-    child,
-    (wrapped, anchor) => anchor.wrap(context, wrapped),
-  );
+  Widget build(BuildContext context) =>
+      anchors.fold(child, (wrapped, anchor) => anchor.wrap(context, wrapped));
 }

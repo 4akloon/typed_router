@@ -6,12 +6,14 @@ import 'package:typed_router/typed_router.dart';
 
 import 'app_fixtures.dart';
 
-/// Records what it hears: `push rooms`, `pop room`, `push pageless`.
+/// Records what it hears: `push rooms`, `pop room`, `push pageless`; a
+/// route without a page by its settings' name, if any.
 class LogObserver extends NavigatorObserver {
   final List<String> events = [];
 
   String _name(Route<dynamic> route) => switch (route.settings) {
     Page<Object?>(:final name) => name ?? 'unnamed',
+    RouteSettings(:final name?) => name,
     _ => 'pageless',
   };
 
@@ -22,6 +24,13 @@ class LogObserver extends NavigatorObserver {
   @override
   void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) =>
       events.add('pop ${_name(route)}');
+}
+
+/// Hears removals too: `remove user`, `remove pageless`.
+class RemovalLog extends LogObserver {
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      events.add('remove ${_name(route)}');
 }
 
 /// A router over [routes] with [observer], in a WidgetsApp; disposed when

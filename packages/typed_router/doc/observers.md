@@ -36,6 +36,12 @@ final router = TypedRouter(
 - `replace` updates the top page in place, so observers hear nothing, as
   with go_router's `replace`. `pushReplacement` is a new page and is
   heard.
+- When a shell or tabs page leaves, the router closes the dialogs and
+  other routes without a page left in its navigators, deepest first, so
+  their `Future`s complete with `null`: observers hear them as
+  `didRemove`, not `didPop`. The pages there go with the navigator and
+  are not heard, as with go_router; the shell's or tabs' page is heard
+  leaving the root navigator.
 - Pass a `NavigatorObserver` to one router only: Flutter attaches an
   observer to one navigator at a time, and the router manages that for
   its nested navigators.

@@ -23,6 +23,7 @@ import 'package:typed_router/src/transaction/build_phase_navigation.dart';
 import 'package:typed_router/src/transaction/entry_lifecycles.dart';
 import 'package:typed_router/src/transaction/frame_phase.dart';
 import 'package:typed_router/src/transaction/navigation_controller.dart';
+import 'package:typed_router/src/transaction/pageless_routes.dart';
 import 'package:typed_router/src/transaction/retired_navigators.dart';
 import 'package:typed_router/src/tree/no_parent_route.dart';
 import 'package:typed_router/src/tree/route_tree.dart';
@@ -46,7 +47,8 @@ class RouterParts {
     required GlobalKey<NavigatorState>? navigatorKey,
     required List<TypedRouterObserver> routerObservers,
   }) {
-    final navigatorObservers = NavigatorObservers(observers);
+    final pagelessRoutes = PagelessRoutes();
+    final navigatorObservers = NavigatorObservers(observers, pagelessRoutes);
     final tree = RouteTree(routes);
     final observing = RouterObservers(routerObservers);
     assert(UnnamedNodes(tree).warn(observing), 'Only warns.');
@@ -75,9 +77,9 @@ class RouterParts {
     final controller = NavigationController(
       initialState: planner.startingAt(initialRoute),
       framePhase: framePhase,
-      entryLifecycle: const EntryLifecycles([
-        ResultCompletion(),
-        RetiredNavigators(),
+      entryLifecycle: EntryLifecycles([
+        const ResultCompletion(),
+        RetiredNavigators(pagelessRoutes),
       ]),
       observers: observing,
     );

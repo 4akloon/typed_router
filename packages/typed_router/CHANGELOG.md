@@ -3,6 +3,20 @@
 ## Unreleased
 
 - The README and the API docs no longer mark the package as experimental.
+- **Fixed:** `router.pop(result)` of the only page of a shell or a tab
+  (which takes the shell's or tabs' page off with it) completes the push
+  awaiting the page with `result`, as go_router's `pop`; it completed with
+  `null`.
+- **Fixed:** a shell or tabs page that leaves (`go`, a redirect, `pop`)
+  animates out showing its top page, as with go_router; the pages above
+  the first one of its navigator vanished at the start of the transition.
+- **Behaviour change:** when a shell's or a tab's navigator leaves with
+  it, the root's `NavigatorObserver`s no longer hear `didRemove` for its
+  pages: they go with the navigator, as natively and with go_router. Its
+  dialogs and other routes without a page are still closed (their
+  `Future`s complete with `null`) and heard as `didRemove`, wherever they
+  stand, under a page too. **Migration:** an observer that counted those
+  removals can count the shell's or tabs' page leaving the root navigator.
 
 ## 0.10.0 - 2026-12-01
 

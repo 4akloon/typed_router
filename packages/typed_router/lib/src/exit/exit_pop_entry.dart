@@ -22,10 +22,16 @@ class ExitPopEntry extends PopEntry<Object?> {
   @override
   ValueListenable<bool> get canPopNotifier => _canPop;
 
+  /// Whether the page is a middle column of a split, whose own gate closes
+  /// it through the router, which asks `onExit` then: this entry stands
+  /// down.
+  set isMiddleColumn(bool isMiddleColumn) =>
+      _canPop.isStandingDown = isMiddleColumn;
+
   @override
   void onPopInvokedWithResult(bool didPop, Object? result) {
     // A native Navigator.pop skips PopScope and onExit alike.
-    if (didPop) return;
+    if (didPop || _canPop.isStandingDown) return;
     final disposition = _canPop.whileLettingThrough(
       () => ModalRoute.popDispositionOf(_context()),
     );
@@ -42,9 +48,18 @@ class ExitPopEntry extends PopEntry<Object?> {
 /// itself. Read when asked; it never notifies.
 class _ExitCanPop extends ChangeNotifier implements ValueListenable<bool> {
   bool _isLettingThrough = false;
+  bool _isStandingDown = false;
+
+  bool get isStandingDown => _isStandingDown;
+
+  set isStandingDown(bool isStandingDown) {
+    if (isStandingDown == _isStandingDown) return;
+    _isStandingDown = isStandingDown;
+    notifyListeners();
+  }
 
   @override
-  bool get value => _isLettingThrough;
+  bool get value => _isLettingThrough || _isStandingDown;
 
   /// What [read] returns while this answer lets the pop through.
   T whileLettingThrough<T>(T Function() read) {

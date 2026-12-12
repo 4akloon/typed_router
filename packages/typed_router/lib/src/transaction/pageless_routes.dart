@@ -27,6 +27,10 @@ class PagelessRoutes {
     }
   }
 
+  /// Whether a route without a page is open in [navigator].
+  bool anyIn(NavigatorState navigator) =>
+      (_byNavigator[navigator] ?? const []).any((route) => route.isActive);
+
   void _add(NavigatorState navigator, Route<Object?> route) {
     if (route.settings is Page<Object?>) return;
     (_byNavigator[navigator] ??= []).add(route);

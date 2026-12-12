@@ -231,22 +231,17 @@ item a list opened, still known under a back gesture.
 
 ## A list | detail layout
 
-A shell with the list in its frame and the detail in its navigator:
+A split: the list beside the detail when wide, a stack when narrow; going
+deeper shifts the columns (see
+[Shells and tabs](https://github.com/4akloon/typed_router/blob/main/packages/typed_router/doc/shells_and_tabs.md#splitshellnode-miller-columns)):
 
 ```dart
-ShellNode<NoParentRoute>(
-  builder: (context, state, navigator) => Row(
-    children: [
-      SizedBox(
-        width: 320,
-        child: UsersList(selected: state.find<UserRoute>()?.id),
-      ),
-      Expanded(child: navigator),
-    ],
-  ),
+SplitShellNode<NoParentRoute>(
+  maximumColumns: (size) => size.width >= 840 ? 2 : 1,
   children: [
     RouteNode<UsersRoute>(
-      build: (context, users) => const NoSelection(),
+      build: (context, users) => const UsersList(),
+      placeholder: (context, users) => const NoSelection(),
       children: [
         RouteNode<UserRoute>(
           build: (context, user) => UserDetails(user.id),
@@ -256,6 +251,57 @@ ShellNode<NoParentRoute>(
   ],
 )
 ```
+
+A column highlights the route open beside it with
+`TypedRouterState.of(context).routeAfter(const UsersRoute())`.
+
+## Close the top page of a split with Esc
+
+Like `Navigator`, the router does not bind Esc. Bind it in the split's
+frame: `Navigator.maybePop` from the frame pops the top page.
+
+```dart
+builder: (context, state, columns) => CallbackShortcuts(
+  bindings: {
+    const SingleActivator(LogicalKeyboardKey.escape): () =>
+        Navigator.maybePop(context),
+  },
+  child: Row(
+    children: [for (final column in columns) Expanded(child: column.child)],
+  ),
+),
+```
+
+## Know whether a screen stands beside others
+
+A screen that hides its back button or app bar while it shares the row
+reads that from an inherited widget the split's builder puts above the
+columns:
+
+```dart
+class SideBySide extends InheritedWidget {
+  const SideBySide({required this.isSideBySide, required super.child});
+
+  final bool isSideBySide;
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<SideBySide>()?.isSideBySide ??
+      false;
+
+  @override
+  bool updateShouldNotify(SideBySide oldWidget) =>
+      oldWidget.isSideBySide != isSideBySide;
+}
+
+builder: (context, state, columns) => SideBySide(
+  isSideBySide: columns.length > 1,
+  child: Row(
+    children: [for (final column in columns) Expanded(child: column.child)],
+  ),
+),
+```
+
+Then, in a screen: `AppBar(automaticallyImplyLeading: !SideBySide.of(context))`.
 
 ## Show a dialog right after a navigation
 

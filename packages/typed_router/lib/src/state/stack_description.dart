@@ -44,7 +44,7 @@ class StackDescription {
   ) => switch (level) {
     BranchEntry(:final tabs, :final branchType) =>
       '{${_describeBranches(tabs, branchType, entries, depth)}}',
-    ShellEntry() => '[${_describe(entries, depth)}]',
+    ShellEntry() || SplitEntry() => '[${_describe(entries, depth)}]',
   };
 
   String _describeBranches(

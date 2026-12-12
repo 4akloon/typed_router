@@ -20,11 +20,14 @@ class LevelInside {
   /// route on top of one refuses (an app's `PopScope(canPop: false)`), as
   /// the navigators hold it now.
   bool canHandlePop() {
-    final navigators = _currentNavigators.insideDeepestFirst(_level, _state);
-    if (navigators.isEmpty) return false;
-    if (navigators.any((navigator) => navigator.canPop())) return true;
+    final levels = _currentNavigators.levelsInsideDeepestFirst(_level, _state);
+    if (levels.isEmpty) return false;
+    final canPopInside = levels.any(
+      (level) => level.navigatorIn(_state)?.canPop() ?? false,
+    );
+    if (canPopInside) return true;
     return _routesOnTop(
-      navigators,
+      levels,
     ).any((disposition) => disposition == RoutePopDisposition.doNotPop);
   }
 
@@ -37,18 +40,15 @@ class LevelInside {
     }
   }
 
-  /// How the route on top of each navigator in [deepestFirst] answers a
+  /// How the route on top of each navigator of [deepestFirst] answers a
   /// pop: the top entry's page in the deepest, then the pages holding the
   /// deeper navigators. The level's own page is not asked: it is the one
-  /// asking.
-  Iterable<RoutePopDisposition?> _routesOnTop(
-    List<NavigatorState> deepestFirst,
-  ) => [
-    switch (_state.entries.last.screenKey.currentContext) {
-      final screen? => ModalRoute.popDispositionOf(screen),
-      null => null,
-    },
-    for (final navigator in deepestFirst.take(deepestFirst.length - 1))
-      ModalRoute.popDispositionOf(navigator.context),
-  ];
+  /// asking. Read from the routes the pages last showed in, not by looking
+  /// up the tree: a frame may be moving or removing those navigators.
+  Iterable<RoutePopDisposition?> _routesOnTop(List<ShellLevel> deepestFirst) =>
+      [
+        _state.entries.last.page.popDisposition,
+        for (final level in deepestFirst.take(deepestFirst.length - 1))
+          level.pagePopDisposition,
+      ];
 }

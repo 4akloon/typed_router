@@ -4,6 +4,8 @@ import 'package:flutter/widgets.dart';
 import 'package:meta/meta.dart';
 import 'package:typed_router/src/page/page_factory.dart';
 import 'package:typed_router/src/route/typed_route.dart';
+import 'package:typed_router/src/split/split_column.dart';
+import 'package:typed_router/src/split/split_default_layout.dart';
 import 'package:typed_router/src/state/typed_router_state.dart';
 import 'package:typed_router/src/tabs/stateful_shell.dart';
 import 'package:typed_router/src/tree/navigator_slot.dart';
@@ -13,6 +15,7 @@ part 'branch_node.dart';
 part 'parented_route_node.dart';
 part 'route_node.dart';
 part 'shell_node.dart';
+part 'split_shell_node.dart';
 part 'stateful_shell_node.dart';
 
 // TreeNode is sealed, so its variants live in this library. The functions a

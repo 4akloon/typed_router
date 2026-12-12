@@ -107,6 +107,7 @@ class RouterParts {
         switchingFor: (tabs) => TabsSwitching(operations, tabs, buildPhase),
         pageFactory: pageFactory,
         observers: navigatorObservers,
+        pagelessRoutes: pagelessRoutes,
         errorBuilder: errorBuilder,
       ),
       mount: mount,

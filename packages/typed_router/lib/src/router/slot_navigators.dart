@@ -25,7 +25,7 @@ class SlotNavigators {
     for (final entry in state.entries.reversed) {
       for (final level in entry.levels.reversed) {
         if (identical(level.slot, slot)) {
-          return level.navigatorKey.currentState;
+          return level.navigatorIn(state);
         }
       }
     }

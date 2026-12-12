@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:typed_router/src/page/root_observer_relay.dart';
+import 'package:typed_router/src/split/split_column_observers.dart';
 import 'package:typed_router/src/transaction/pageless_routes.dart';
 
 /// The observers of every navigator of one router: the app's on the root
@@ -24,5 +25,12 @@ class NavigatorObservers {
   List<NavigatorObserver> nested() => [
     _pagelessRoutes.recorder(),
     if (root.isNotEmpty) RootObserverRelay(root),
+  ];
+
+  /// The observers of a split's column navigator: [nested]'s, with a relay
+  /// that leaves out the column's blank page.
+  List<NavigatorObserver> column() => [
+    _pagelessRoutes.recorder(),
+    if (root.isNotEmpty) SplitColumnObservers(root),
   ];
 }

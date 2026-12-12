@@ -3,8 +3,9 @@
 ## `ShellNode`: a frame with its own navigator
 
 A shell puts a frame around the routes below it and shows them in a
-navigator of its own, like go_router's `ShellRoute`: a list | detail
-layout, the frame of a multi-step flow.
+navigator of its own, like go_router's `ShellRoute`: a side rail, the
+frame of a multi-step flow. For a list | detail that becomes a stack on
+narrow windows, see [`SplitShellNode`](#splitshellnode-miller-columns).
 
 ```dart
 ShellNode<NoParentRoute>(
@@ -36,6 +37,88 @@ ShellNode<NoParentRoute>(
   screen, or starts a new shell when another page covers it.
 - Back, the back gesture and `router.pop()` close the shell's top page
   first.
+
+## `SplitShellNode`: Miller columns
+
+A split shows the last pages of its stack side by side on a wide box and
+as an ordinary stack on a narrow one: users | user, then user | games when
+the games open. There is one stack either way,
+`[UsersRoute(), UserRoute(7), UserGamesRoute(7)]`; only how it is shown
+follows the width.
+
+```dart
+SplitShellNode<NoParentRoute>(
+  maximumColumns: (size) => size.width ~/ 360,
+  children: [
+    RouteNode<UsersRoute>(
+      build: (context, users) => const UsersList(),
+      placeholder: (context, users) => const Text('Pick a user'),
+      children: [
+        RouteNode<UserRoute>(
+          build: (context, user) => UserDetails(user.id),
+          placeholder: (context, user) => const Text('Pick a section'),
+          children: [
+            RouteNode<UserGamesRoute>(
+              build: (context, games) => UserGames(games.userId),
+            ).withParent((games) => UserRoute(games.userId)),
+          ],
+        ).withParent((user) => const UsersRoute()),
+      ],
+    ),
+  ],
+)
+```
+
+- `maximumColumns` gets the split's own size, not the window's: a split
+  beside a rail or inside a tab gets less. Fewer than 2 is a stack.
+- The columns are the routes of the split's stack and, after the top one,
+  its `placeholder`; the last `maximumColumns` are on screen, earlier pages
+  stay alive off screen. A top without a placeholder takes the rest of the
+  row; a single page takes it all. A nested shell is a column only on top.
+- Every route's column is a page of its own, in a navigator of its own:
+  its app bar back button, `PopScope` and `Navigator.pop` work as on any
+  page. The first column has no back button. The back button (or `pop`) of
+  any other column closes it and every column right of it, with its result
+  for that column's `push`. The back gesture (predictive back, the iOS
+  swipe) belongs to the deepest column; under it, the page of the column to
+  its left shows that level's placeholder.
+- Wide, columns change at once; narrow, pages keep their transitions. A
+  change of width keeps every screen's state and focus.
+- A change of width moves the pages into other navigators, and Flutter
+  cannot move a route between navigators: a dialog or a sheet opened in a
+  column or in the stack closes with `null`. Open the ones that must stay
+  with `useRootNavigator: true` (`showDialog` does by default).
+- Select with `go(UserRoute(8))`, go deeper with `push`. Back and
+  `router.pop()` pop the top page in both forms.
+- The placeholder is part of the frame, like anything a shell's builder
+  draws: `Navigator.pop(context)` there closes the whole split.
+- `onExit` and `PopScope` work as in a stack. A page over every column
+  takes `parentNavigatorSlot`; no hero flies between the columns.
+
+Without `builder`, every column but the last takes `1 / maximumColumns` of
+the width and the last the rest. A builder gets typed columns and sizes
+them by their routes, with an interface of the app's own on its route
+classes:
+
+```dart
+abstract interface class WideColumn {}
+
+class UserRoute extends TypedRoute<void> implements WideColumn { ... }
+
+builder: (context, state, columns) => Row(
+  children: [
+    for (final column in columns)
+      Expanded(
+        flex: column.route is WideColumn ? 2 : 1,
+        child: column.child,
+      ),
+  ],
+),
+```
+
+A column is a `RouteColumn` (a page) or a `PlaceholderColumn` (the
+placeholder of `column.route`'s level). Put each `child` in the tree
+exactly once.
 
 ## `StatefulShellNode`: tabs
 

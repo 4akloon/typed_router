@@ -32,11 +32,19 @@ class RetiredNavigators implements EntryLifecycle {
       if (level.navigatorKey.currentState case final navigator?) {
         _pagelessRoutes.closeIn(navigator);
       }
+      if (level.columnNavigatorKey.currentState case final navigator?) {
+        _pagelessRoutes.closeIn(navigator);
+      }
+    }
+    // The navigator of a split's column goes with its entry.
+    for (final entry in left) {
+      if (!entry.levels.any((level) => level is SplitEntry)) continue;
+      if (entry.page.columnNavigatorKey.currentState case final navigator?) {
+        _pagelessRoutes.closeIn(navigator);
+      }
     }
   }
 
-  /// Nothing: the router is gone, and its navigators go with the widget
-  /// tree.
   @override
   void stackDisposed(List<NavigationEntry> entries) {}
 }

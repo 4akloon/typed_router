@@ -9,9 +9,7 @@ import 'package:flutter/widgets.dart';
 /// ([recorder]), made anew on every build; the routes are kept per
 /// navigator, and go with it.
 class PagelessRoutes {
-  final Expando<List<Route<Object?>>> _byNavigator = Expando(
-    'pageless routes',
-  );
+  final Expando<List<Route<Object?>>> _byNavigator = Expando('pageless routes');
 
   /// An observer for one nested navigator that records its routes without
   /// a page.

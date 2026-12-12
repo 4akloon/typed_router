@@ -6,12 +6,14 @@ import 'package:typed_router/typed_router.dart';
 
 import 'app_fixtures.dart';
 
-/// Records what it hears: `push rooms`, `pop room`, `push pageless`.
+/// Records what it hears: `push rooms`, `pop room`, `push pageless`; a
+/// route without a page by its settings' name, if any.
 class LogObserver extends NavigatorObserver {
   final List<String> events = [];
 
   String _name(Route<dynamic> route) => switch (route.settings) {
     Page<Object?>(:final name) => name ?? 'unnamed',
+    RouteSettings(:final name?) => name,
     _ => 'pageless',
   };
 
